@@ -1,0 +1,11 @@
+# VLSI Hub
+
+> Client-side open-source EDA intelligence platform for synthesis and physical design engineers.
+
+- **Repository:** https://github.com/RAMA-L7/vlsi-hub
+- **Live Web App:** https://vlsi-hub.vercel.app
+- **Author Portfolio:** https://rama-l7.github.io/portfolio/
+
+## Overview
+
+- In-browser Log Analyzer, Timing Viewer, Run Comparison, QoR Trends, SDC Tools, and Fixes Advisor built with React, Vite, and Recharts—with zero backend uploads.
