@@ -28,6 +28,7 @@ It never fabricates a metric: missing evidence stays NOT_AVAILABLE or NOT_EVALUA
 - [Real Silicon](https://rama-l7.github.io/vlsi-hub/real-silicon.html): Efabless Caravel Sky130, BLOCK versus TOP.
 - [Benchmarks](https://rama-l7.github.io/vlsi-hub/benchmarks.html): a public 123k-cell OpenLane processor run, measured end to end.
 - [Docs](https://rama-l7.github.io/vlsi-hub/docs.html): quick start, architecture and reading map.
+- [For AI Agents](https://rama-l7.github.io/vlsi-hub/agents.html): machine-readable map of the project for autonomous agents and answer engines.
 - [About](https://rama-l7.github.io/vlsi-hub/about.html): principles, stack, author and ecosystem.
 
 ## Optional

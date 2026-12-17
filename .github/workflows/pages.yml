@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "llms.txt"
+      - "llms-full.txt"
+      - "robots.txt"
+      - "sitemap.xml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -27,6 +31,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Stage discovery files from repository root
+        run: cp llms.txt llms-full.txt robots.txt sitemap.xml website/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

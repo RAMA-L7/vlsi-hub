@@ -215,6 +215,7 @@ Optional team server and upload:
 
 - Sitemap: https://rama-l7.github.io/vlsi-hub/sitemap.xml
 - Robots: https://rama-l7.github.io/vlsi-hub/robots.txt
+- Agent landing page: https://rama-l7.github.io/vlsi-hub/agents.html
 - Structured data: Schema.org JSON-LD on every page (Person, WebSite,
   SoftwareSourceCode, ItemList, WebPage) with sameAs identity links.
 - Concise summary: https://rama-l7.github.io/vlsi-hub/llms.txt
