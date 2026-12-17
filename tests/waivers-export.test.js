@@ -60,7 +60,7 @@ after(async () => { await closeDB(); await deleteDB(); });
 // ── Schema v4 & migration ────────────────────────────────────────────────────
 
 test("schema v4: upgrades an existing v3 IndexedDB to v4 and creates waivers store + indexes", async () => {
-  assert.equal(DB_VERSION, 4);
+  assert.ok(DB_VERSION >= 4);
   assert.ok(SCHEMA.waivers);
 
   // Create a v3 database first.

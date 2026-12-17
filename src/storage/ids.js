@@ -27,3 +27,23 @@ export function newId(prefix) {
 export function formatRunId(seq) {
   return `RUN_${String(seq).padStart(3, "0")}`;
 }
+
+/**
+ * Globally unique storage id for a run. The sequence restarts per project, so
+ * the project id is part of the key: two projects can both own a RUN_001
+ * without ever addressing the same stored run (docs/persistence.md §7).
+ */
+export function formatRunStorageId(projectId, seq) {
+  return `${projectId}::${formatRunId(seq)}`;
+}
+
+/**
+ * Split a stored run id into its project scope and human-readable display id.
+ * Legacy ids (no "::") are treated as display ids with no project scope.
+ */
+export function parseRunStorageId(id) {
+  const raw = String(id ?? "");
+  const idx = raw.indexOf("::");
+  if (idx < 0) return { projectId: null, displayId: raw };
+  return { projectId: raw.slice(0, idx), displayId: raw.slice(idx + 2) };
+}

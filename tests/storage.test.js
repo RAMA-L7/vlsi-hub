@@ -344,7 +344,8 @@ test("storage: nextRunSequence is monotonic per project", async () => {
   const a = await nextRunSequence(p.id);
   const b = await nextRunSequence(p.id);
   assert.equal(b.seq, a.seq + 1);
-  assert.ok(a.id.startsWith("RUN_"));
+  assert.ok(a.id.startsWith(`${p.id}::`));
+  assert.ok(a.displayId.startsWith("RUN_"));
 });
 
 test("storage: baseline set/get/clear + target persistence", async () => {

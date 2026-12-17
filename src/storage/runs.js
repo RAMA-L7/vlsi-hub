@@ -13,7 +13,7 @@ import {
   storeDelete,
   storeCountIndex,
 } from "./db.js";
-import { newId, formatRunId } from "./ids.js";
+import { newId, formatRunId, formatRunStorageId, parseRunStorageId } from "./ids.js";
 import { StorageError, ERROR_CODES } from "./errors.js";
 
 export const RUN_STATUSES = ["discovered", "running", "completed", "failed", "aborted"];
@@ -42,6 +42,9 @@ export async function persistRun(run) {
 
   const runRecord = {
     id,
+    // Human-readable RUN_NNN label. The storage id is globally unique, so the
+    // display id is kept separately and never used as a key (workstream A).
+    displayId: run.displayId || parseRunStorageId(id).displayId || id,
     projectId: run.projectId,
     designId: run.designId,
     blockId: run.blockId,
@@ -290,5 +293,11 @@ export async function nextRunSequence(projectId) {
   const current = await withStore("meta", "readonly", (s) => storeGet(s, metaKey));
   const next = (current && current.value ? current.value : 0) + 1;
   await withStore("meta", "readwrite", (s) => storePut(s, { key: metaKey, value: next }));
-  return { seq: next, id: formatRunId(next) };
+  return { seq: next, id: formatRunStorageId(projectId, next), displayId: formatRunId(next) };
+}
+
+/** Human-readable label for a stored run (never the storage key). */
+export function runDisplayId(run) {
+  if (!run) return null;
+  return run.displayId || parseRunStorageId(run.id).displayId || run.id;
 }

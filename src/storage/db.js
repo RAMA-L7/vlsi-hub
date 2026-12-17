@@ -42,7 +42,7 @@ export function openDB(name = DB_NAME, version = DB_VERSION) {
     const req = factory().open(name, version);
     req.onupgradeneeded = (ev) => {
       try {
-        migrate(ev.target.result, ev.oldVersion, ev.newVersion);
+        migrate(ev.target.result, ev.oldVersion, ev.newVersion, ev.target.transaction);
       } catch (e) {
         // onupgradeneeded errors abort the open; surface as a structured error.
       }

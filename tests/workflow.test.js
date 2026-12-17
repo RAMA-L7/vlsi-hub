@@ -86,7 +86,7 @@ function makeClock() {
 // ── Schema ───────────────────────────────────────────────────────────────────
 
 test("workflow: schema v4 adds waivers alongside workflowEvents + experiments stores", () => {
-  assert.equal(DB_VERSION, 4);
+  assert.ok(DB_VERSION >= 4);
   assert.ok(SCHEMA.workflowEvents, "workflowEvents store exists");
   assert.equal(SCHEMA.workflowEvents.autoIncrement, true);
   const idx = SCHEMA.workflowEvents.indexes.map((i) => i.name);

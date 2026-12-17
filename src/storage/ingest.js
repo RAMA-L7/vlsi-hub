@@ -156,9 +156,10 @@ export async function ingestRun(input) {
     }
   }
 
-  // 2. Sequence id + ordering.
-  const { seq, id } = input.id
-    ? { seq: input.seq ?? 0, id: input.id }
+  // 2. Sequence id + ordering. Storage ids are project-scoped and globally
+  // unique; displayId keeps the readable RUN_NNN label.
+  const { seq, id, displayId } = input.id
+    ? { seq: input.seq ?? 0, id: input.id, displayId: input.displayId }
     : await nextRunSequence(projectId);
 
   const stage = input.stage || guessStage(tool);
@@ -171,6 +172,7 @@ export async function ingestRun(input) {
 
   const run = {
     id,
+    displayId,
     seq,
     projectId,
     designId,

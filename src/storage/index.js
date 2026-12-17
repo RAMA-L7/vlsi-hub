@@ -3,7 +3,7 @@
 
 export * from "./errors.js";
 export { setFactory, openDB, closeDB, deleteDB, clearAllStores, getDB, withStore, withStores } from "./db.js";
-export { newId, formatRunId } from "./ids.js";
+export { newId, formatRunId, formatRunStorageId, parseRunStorageId } from "./ids.js";
 export { sha256Bytes, sha256Text, hashArtifactContent } from "./hash.js";
 
 export {
@@ -22,7 +22,7 @@ export {
 export {
   persistRun, persistRuns, getRunRecord, loadRun, deleteRun,
   listRunsByProject, listRunsByDesign, listRunsByBlock, listRunsByBlockStage,
-  orderRuns, nextRunSequence, updateRunStatus, updateRunGateStatus, updateRunTags, RUN_STATUSES,
+  orderRuns, nextRunSequence, runDisplayId, updateRunStatus, updateRunGateStatus, updateRunTags, RUN_STATUSES,
 } from "./runs.js";
 export {
   persistArtifact, getArtifact, updateArtifactContent, listArtifactsByRun, loadArtifactBytes, deleteArtifact,

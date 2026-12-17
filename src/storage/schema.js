@@ -7,7 +7,8 @@ export const DB_NAME = "vlsi-hub";
 // v2: adds the append-only `workflowEvents` store (safe workflow automation).
 // v3: adds the `experiments` store (persistent experiment entities, phase 10).
 // v4: adds the `waivers` store (policy waivers for gates, signoff checks, issues, paths).
-export const DB_VERSION = 4;
+// v5: project-scoped globally unique run ids (displayId keeps the RUN_NNN label).
+export const DB_VERSION = 5;
 
 // Store name → { keyPath, autoIncrement, indexes: [{ name, keyPath, options }] }
 export const SCHEMA = {

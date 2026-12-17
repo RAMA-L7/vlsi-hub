@@ -112,7 +112,8 @@ test("server: health, CORS preflight, and RBAC token enforcement", async () => {
     stage: "synthesis",
     files: [{ name: "dc_synth.log", content: dcLog }],
   });
-  assert.equal(ingest1.id, "RUN_001");
+  assert.equal(ingest1.run.displayId, "RUN_001");
+  assert.ok(ingest1.id.startsWith(`${proj.id}::`));
   assert.equal(ingest1.run.gateStatus, "FAIL");
   assert.equal(ingest1.artifacts[0].blobReused, false);
 
@@ -138,10 +139,10 @@ test("server: health, CORS preflight, and RBAC token enforcement", async () => {
   });
   assert.equal(promoted.promoted, true);
   assert.equal(promoted.override, true);
-  assert.equal(promoted.baseline.runId, "RUN_001");
+  assert.equal(promoted.baseline.runId, ingest1.id);
 
   // Audit log attributes action to authenticated lead user (carol-lead)
-  const audit = await viewerClient.listAuditEvents({ runId: "RUN_001" });
+  const audit = await viewerClient.listAuditEvents({ runId: ingest1.id });
   const overrideEv = audit.find((e) => e.action === "BASELINE_OVERRIDE");
   assert.ok(overrideEv);
   assert.equal(overrideEv.actor, "carol-lead");

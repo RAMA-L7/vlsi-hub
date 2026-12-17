@@ -18,7 +18,7 @@ import { normalizeRun } from "../src/analysis/comparison/normalizeRun.js";
 import { mergeRun, emptyRun } from "../src/ingestion/live/liveRun.js";
 import { orderRuns, RUN_STATUSES } from "../src/storage/runs.js";
 import { StorageError, ERROR_CODES } from "../src/storage/errors.js";
-import { newId, formatRunId } from "../src/storage/ids.js";
+import { newId, formatRunId, formatRunStorageId, parseRunStorageId } from "../src/storage/ids.js";
 import {
   EXPERIMENT_STATUSES,
   sanitizeObjective,
@@ -181,6 +181,61 @@ export class FileStore {
         this._maps[name] = map;
       }
     }
+    await this._migrateRunIdentity();
+  }
+
+  /**
+   * v5 run identity migration for server data: legacy run ids were per-project
+   * sequences (RUN_001 in every project) while artifacts/waivers/baselines were
+   * keyed by runId alone. Prefix run ids with their project id and remap every
+   * reference. displayId keeps the readable RUN_NNN label.
+   */
+  async _migrateRunIdentity() {
+    const map = new Map();
+    for (const run of this._maps.runs.values()) {
+      if (!run || run.id == null) continue;
+      const oldId = String(run.id);
+      if (oldId.includes("::")) continue;
+      map.set(oldId, `${run.projectId ? String(run.projectId) : "project"}::${oldId}`);
+    }
+    if (!map.size) return;
+
+    const remap = (id) => (id != null && map.has(String(id)) ? map.get(String(id)) : id);
+
+    for (const run of [...this._maps.runs.values()]) {
+      const oldId = String(run.id);
+      if (!map.has(oldId)) continue;
+      this._maps.runs.delete(oldId);
+      this._maps.runs.set(map.get(oldId), {
+        ...run,
+        id: map.get(oldId),
+        displayId: run.displayId || oldId,
+        baselineRunId: remap(run.baselineRunId),
+        parentRunId: remap(run.parentRunId),
+      });
+    }
+    for (const art of this._maps.artifacts.values()) art.runId = remap(art.runId);
+    for (const bl of this._maps.baselines.values()) {
+      bl.runId = remap(bl.runId);
+      if (Array.isArray(bl.history)) {
+        bl.history = bl.history.map((h) => ({
+          ...h,
+          runId: remap(h.runId),
+          previousRunId: remap(h.previousRunId),
+        }));
+      }
+    }
+    for (const w of this._maps.waivers.values()) w.runId = remap(w.runId);
+    for (const exp of this._maps.experiments.values()) {
+      if (Array.isArray(exp.runIds)) exp.runIds = exp.runIds.map(remap);
+      exp.baselineRunId = remap(exp.baselineRunId);
+    }
+    for (const ev of this._workflowEvents) ev.runId = remap(ev.runId);
+
+    for (const collection of ["runs", "artifacts", "baselines", "waivers", "experiments"]) {
+      await this._persist(collection);
+    }
+    if (this._workflowEvents.length) await this._persist("workflowEvents");
   }
 
   _persist(collection) {
@@ -501,7 +556,8 @@ export class FileStore {
     const next = current + 1;
     this._maps.meta.set(key, next);
     await this._persist("meta");
-    return { seq: next, id: formatRunId(next) };
+    // Sequence restarts per project, so the storage id includes the project.
+    return { seq: next, id: formatRunStorageId(projectId, next), displayId: formatRunId(next) };
   }
 
   async persistRun(run) {
@@ -513,6 +569,7 @@ export class FileStore {
     const existing = this._maps.runs.get(id);
     const record = {
       id,
+      displayId: run.displayId || parseRunStorageId(id).displayId || id,
       projectId: run.projectId,
       designId: run.designId,
       blockId: run.blockId,
