@@ -20,8 +20,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { evaluateGate, formatGateText, GATE_STATUS } from "../src/analysis/gates/index.js";
+import { evaluateGate, formatGateText, applyWaiversToGateReport } from "../src/analysis/gates/index.js";
 import { evaluateWorkflow, baselineEligibility, normalizePolicy } from "../src/workflow/index.js";
+
+// Kept as a named export for callers of this CLI module.
+export { applyWaiversToGateReport };
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -60,104 +63,6 @@ async function fetchJson(serverUrl, apiPath, token) {
     throw new Error(`Server error (${res.status}) for ${apiPath}: ${msg}`);
   }
   return json;
-}
-
-function isWaiverActive(waiver, run, nowMs) {
-  if (!waiver || typeof waiver !== "object") return false;
-  if (waiver.status === "revoked" || waiver.status === "expired") return false;
-  if (waiver.expiresAt) {
-    const exp = new Date(waiver.expiresAt).getTime();
-    if (!Number.isNaN(exp) && exp <= nowMs) return false;
-  }
-  if (waiver.projectId && run.projectId && waiver.projectId !== run.projectId) return false;
-  if (waiver.blockId && run.blockId && waiver.blockId !== run.blockId) return false;
-  if (waiver.stage && run.stage && waiver.stage !== run.stage) return false;
-  if (waiver.runId && run.id && waiver.runId !== run.id) return false;
-  return true;
-}
-
-function findMatchingWaiver(result, activeWaivers) {
-  return activeWaivers.find((w) => {
-    if (w.gateId && w.gateId === result.id) return true;
-    if (w.metric && (w.metric === result.metric || w.metric === "*")) return true;
-    return false;
-  }) || null;
-}
-
-export function applyWaiversToGateReport(report, run, waiversInput, now) {
-  const list = Array.isArray(waiversInput)
-    ? waiversInput
-    : (waiversInput && Array.isArray(waiversInput.waivers) ? waiversInput.waivers : []);
-  const nowMs = now ? new Date(now).getTime() : Date.now();
-  const activeWaivers = list.filter((w) => isWaiverActive(w, run || {}, nowMs));
-
-  const waivedFailures = [];
-  const decorate = (r) => {
-    if (r.status !== GATE_STATUS.FAIL) return r;
-    const match = findMatchingWaiver(r, activeWaivers);
-    if (!match) return r;
-    const waiverMeta = {
-      id: match.id || null,
-      reason: match.reason || "waived",
-      approvedBy: match.approvedBy || null,
-      expiresAt: match.expiresAt || null,
-    };
-    const item = { ...r, waived: true, waiver: waiverMeta };
-    waivedFailures.push(item);
-    return item;
-  };
-
-  const targetResults = (report.targetResults || []).map(decorate);
-  const baselineResults = (report.baselineResults || []).map(decorate);
-  const allResults = [...targetResults, ...baselineResults];
-
-  const blockingFailures = allResults.filter((r) => r.status === GATE_STATUS.FAIL && r.blocking && !r.waived);
-  const warnings = allResults.filter((r) => r.status === GATE_STATUS.FAIL && !r.blocking && !r.waived);
-  const notEvaluated = allResults.filter((r) => r.status === GATE_STATUS.NOT_EVALUATED);
-  const passed = allResults.filter((r) => r.status === GATE_STATUS.PASS);
-
-  let status = report.status;
-  let reason = report.reason;
-  if (!allResults.length) {
-    status = "NOT_EVALUATED";
-    reason = "no targets or baseline rules configured";
-  } else if (blockingFailures.length) {
-    status = "FAIL";
-    reason = `${blockingFailures.length} blocking gate(s) failed`;
-  } else if (notEvaluated.length) {
-    status = report.completeness === "COMPLETE" ? "NOT_EVALUATED" : "INCOMPLETE";
-    reason = `${notEvaluated.length} gate(s) not evaluable${report.completeness === "COMPLETE" ? "" : " - run still in progress"}`;
-  } else if (warnings.length || waivedFailures.length) {
-    status = "PASS_WITH_WARNINGS";
-    const parts = [];
-    if (warnings.length) parts.push(`${warnings.length} non-blocking gate(s) failed`);
-    if (waivedFailures.length) parts.push(`${waivedFailures.length} failure(s) waived`);
-    reason = `${parts.join("; ")}; all unwaived blocking gates met`;
-  } else {
-    status = "PASS";
-    reason = "all gates met";
-  }
-
-  return {
-    ...report,
-    status,
-    reason,
-    summary: {
-      total: allResults.length,
-      passed: passed.length,
-      failed: blockingFailures.length + warnings.length,
-      warnings: warnings.length,
-      notEvaluated: notEvaluated.length,
-      blockingFailures: blockingFailures.length,
-      waived: waivedFailures.length,
-    },
-    blockingFailures,
-    warnings,
-    notEvaluated,
-    waivedFailures,
-    targetResults,
-    baselineResults,
-  };
 }
 
 const EXIT = { PASS: 0, PASS_WITH_WARNINGS: 0, FAIL: 1, INCOMPLETE: 2, NOT_EVALUATED: 2 };

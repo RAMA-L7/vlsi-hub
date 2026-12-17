@@ -13,6 +13,7 @@ export { evaluateCompleteness, TERMINAL_STATUSES } from "./evaluateCompleteness.
 export { evaluateTargets } from "./evaluateTargets.js";
 export { evaluateBaseline } from "./evaluateBaseline.js";
 export { formatGateText } from "./reportText.js";
+export { applyWaiversToGateReport } from "./waiverReport.js";
 
 import { evaluateTargets } from "./evaluateTargets.js";
 import { evaluateBaseline } from "./evaluateBaseline.js";

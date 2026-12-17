@@ -438,7 +438,9 @@ test("e2e: full EDA run directory -> upload-cli -> server RBAC/waivers/webhooks 
     waivers: engineWaivers,
     now: Date.now(),
   });
-  assert.equal(gateWaived.status, GATE_VERDICT.PASS);
+  // Waived blocking failures yield PASS_WITH_WARNINGS (workstream C), never a
+  // clean PASS, so default policy still blocks promotion.
+  assert.equal(gateWaived.status, GATE_VERDICT.PASS_WITH_WARNINGS);
   assert.equal(gateWaived.blockingFailures.length, 0);
   assert.equal(gateWaived.waivedItems.length, 2);
   assert.equal(gateWaived.targetResults.find((r) => r.metric === "timing.wns").status, GATE_STATUS.WAIVED);
@@ -503,7 +505,7 @@ test("e2e: full EDA run directory -> upload-cli -> server RBAC/waivers/webhooks 
   });
 
   assert.equal(packet.format, "vlsi-hub-signoff-packet");
-  assert.equal(packet.verdict.gateStatus, GATE_VERDICT.PASS);
+  assert.equal(packet.verdict.gateStatus, GATE_VERDICT.PASS_WITH_WARNINGS);
   assert.equal(packet.verdict.readinessClass, READINESS_CLASS.READY);
   assert.equal(packet.artifacts.length, 4);
   assert.equal(packet.scenarioMatrix.length, 2);

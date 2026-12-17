@@ -73,13 +73,19 @@ export function findMatchingWaiver({ waivers = [], run = null, kinds = [], targe
   if (!targetList.length) return null;
 
   for (const w of active) {
-    if (kindSet.size && !kindSet.has(w.kind)) continue;
-    const wt = String(w.target || "").trim();
-    if (!wt) continue;
-    if (targetList.includes(wt)) return w;
+    // Legacy waivers persisted before `kind` existed have no kind; they still
+    // match by target (metric/code/check) instead of being silently ignored.
+    if (kindSet.size && w.kind && !kindSet.has(w.kind)) continue;
+    // Older waiver files only carry `metric` (or code/check/gateId) and no
+    // normalized `target`; treat each as a target alias.
+    const aliases = [w.target, w.metric, w.code, w.check, w.stableKey, w.gateId]
+      .filter((t) => t != null && String(t).trim() !== "")
+      .map((t) => String(t).trim());
+    if (!aliases.length) continue;
+    if (aliases.some((t) => targetList.includes(t))) return w;
     if (w.kind === "path") {
-      const wtUpper = wt.toUpperCase();
-      if (targetList.some((t) => t.toUpperCase() === wtUpper)) return w;
+      const upper = new Set(aliases.map((t) => t.toUpperCase()));
+      if (targetList.some((t) => upper.has(t.toUpperCase()))) return w;
     }
   }
   return null;

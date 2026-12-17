@@ -61,7 +61,12 @@ export function classifyGate({ results, runCompleteness }) {
     };
   }
 
-  if (warnings.length) {
+  if (warnings.length || waivedItems.length) {
+    // A waived blocking failure is NOT a clean PASS: the run only promotes
+    // when policy explicitly allows PASS_WITH_WARNINGS (workstream C).
+    const parts = [];
+    if (warnings.length) parts.push(`${warnings.length} non-blocking gate(s) failed`);
+    if (waivedItems.length) parts.push(`${waivedItems.length} failure(s) waived`);
     return {
       verdict: GATE_VERDICT.PASS_WITH_WARNINGS,
       blockingFailures,
@@ -69,7 +74,7 @@ export function classifyGate({ results, runCompleteness }) {
       waivedItems,
       notEvaluated,
       hasConfig: true,
-      reason: `${warnings.length} non-blocking gate(s) failed; all blocking gates met${waivedItems.length ? ` (${waivedItems.length} waived)` : ""}`,
+      reason: `${parts.join("; ")}; all unwaived blocking gates met`,
     };
   }
 
@@ -80,6 +85,6 @@ export function classifyGate({ results, runCompleteness }) {
     waivedItems,
     notEvaluated,
     hasConfig: true,
-    reason: waivedItems.length ? `all gates met (${waivedItems.length} waived)` : "all gates met",
+    reason: "all gates met",
   };
 }

@@ -180,7 +180,8 @@ test("gates: active waiver marks failing target & baseline gates WAIVED and unbl
   assert.equal(unwaived.status, GATE_VERDICT.FAIL);
   assert.equal(unwaived.blockingFailures.length, 2);
 
-  // With active waiver on qor.wns: WAIVED + PASS.
+  // With active waiver on qor.wns: WAIVED, and the verdict is
+  // PASS_WITH_WARNINGS (never a clean PASS) unless policy allows promotion.
   const waivers = [{
     id: "w_wns",
     blockId: "b1",
@@ -193,7 +194,7 @@ test("gates: active waiver marks failing target & baseline gates WAIVED and unbl
     expiresAt: new Date(Date.now() + 3600_000).toISOString(),
   }];
   const waived = evaluateGate({ run, baselineRun: base, config, waivers });
-  assert.equal(waived.status, GATE_VERDICT.PASS);
+  assert.equal(waived.status, GATE_VERDICT.PASS_WITH_WARNINGS);
   assert.equal(waived.blockingFailures.length, 0);
   assert.equal(waived.waivedItems.length, 2);
   assert.equal(waived.summary.waived, 2);
@@ -343,10 +344,15 @@ test("workflow: actor object and local-user default persist in workflowEvents, h
 
   const actorObj = { id: "eng-42", name: "Priya", role: "Signoff Engineer" };
   const wf = await finalizeRunGates({ blockId: block.id, stage: "sta", runId: "RUN_W1", actor: actorObj });
-  assert.equal(wf.gateStatus, RUN_GATE_STATUS.PASS);
+  // A waived blocking failure is PASS_WITH_WARNINGS, not PASS (workstream C).
+  assert.equal(wf.gateStatus, RUN_GATE_STATUS.PASS_WITH_WARNINGS);
   assert.equal(wf.report.waivedItems.length, 1);
 
-  const promo = await promoteBaseline({ blockId: block.id, stage: "sta", runId: "RUN_W1" });
+  // Promotion of a warned run requires the explicit policy opt-in.
+  const promo = await promoteBaseline({
+    blockId: block.id, stage: "sta", runId: "RUN_W1",
+    policy: { allowPassWithWarnings: true },
+  });
   assert.equal(promo.promoted, true);
 
   const events = await listAuditEvents({ runId: "RUN_W1" });
