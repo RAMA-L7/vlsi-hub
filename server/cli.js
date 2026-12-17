@@ -3,6 +3,9 @@
 //   node server/cli.js [--port 8787] [--host 127.0.0.1] [--data ./vlsi-hub-data]
 //                      [--token <tok:role:name>] [--tokens-file tokens.json]
 //                      [--rbac] [--sso] [--cors-origin <origin>]
+//                      [--max-body-bytes N] [--max-file-bytes N]
+//
+// Env equivalents: VLSI_HUB_MAX_BODY_BYTES, VLSI_HUB_MAX_FILE_BYTES.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -22,6 +25,8 @@ function parseArgs(argv) {
     host: process.env.HOST || "127.0.0.1",
     dataDir: process.env.VLSI_HUB_DATA || "./vlsi-hub-data",
     corsOrigin: process.env.CORS_ORIGIN || "*",
+    maxBodyBytes: Number(process.env.VLSI_HUB_MAX_BODY_BYTES || 25 * 1024 * 1024),
+    maxFileBytes: Number(process.env.VLSI_HUB_MAX_FILE_BYTES || 2 * 1024 * 1024 * 1024),
     tokens: [],
     rbacEnabled: undefined,
     ssoEnabled: false,
@@ -33,6 +38,8 @@ function parseArgs(argv) {
     else if (a === "--host") opt.host = argv[++i];
     else if (a === "--data" || a === "-d") opt.dataDir = argv[++i];
     else if (a === "--cors-origin") opt.corsOrigin = argv[++i];
+    else if (a === "--max-body-bytes") opt.maxBodyBytes = Number(argv[++i]);
+    else if (a === "--max-file-bytes") opt.maxFileBytes = Number(argv[++i]);
     else if (a === "--token") opt.tokens.push(parseTokenSpec(argv[++i]));
     else if (a === "--tokens-file") {
       const raw = JSON.parse(readFileSync(path.resolve(process.cwd(), argv[++i]), "utf8"));
@@ -43,7 +50,7 @@ function parseArgs(argv) {
     else if (a === "--sso") opt.ssoEnabled = true;
     else if (a === "--help" || a === "-h") {
       console.log(
-        "Usage: node server/cli.js [--port 8787] [--host 127.0.0.1] [--data ./vlsi-hub-data] [--token tok:role:name] [--tokens-file file.json] [--rbac] [--sso] [--cors-origin *]"
+        "Usage: node server/cli.js [--port 8787] [--host 127.0.0.1] [--data ./vlsi-hub-data] [--token tok:role:name] [--tokens-file file.json] [--rbac] [--sso] [--cors-origin *] [--max-body-bytes N] [--max-file-bytes N]"
       );
       process.exit(0);
     } else {
@@ -58,6 +65,8 @@ const opt = parseArgs(process.argv.slice(2));
 const app = createServer({
   dataDir: opt.dataDir,
   corsOrigin: opt.corsOrigin,
+  maxBodyBytes: opt.maxBodyBytes,
+  maxFileBytes: opt.maxFileBytes,
   auth: {
     tokens: opt.tokens,
     rbacEnabled: opt.rbacEnabled,

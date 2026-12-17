@@ -261,11 +261,111 @@ export function buildRunFromDir(dir, options = {}) {
   return { run, uploadFiles };
 }
 
-export async function uploadRunToServer({ serverUrl, token, run, files = [], includeFiles = true }) {
+export const DEFAULT_MAX_REQUEST_BYTES = 8 * 1024 * 1024;
+export const DEFAULT_UPLOAD_RETRIES = 3;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Split artifact metadata into JSON request batches under maxRequestBytes. */
+export function chunkArtifactManifest(artifacts, maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES) {
+  const list = Array.isArray(artifacts) ? artifacts : [];
+  const limit = Math.max(1, Number(maxRequestBytes) || DEFAULT_MAX_REQUEST_BYTES);
+  const batches = [];
+  let current = [];
+  for (const art of list) {
+    const candidate = [...current, art];
+    const size = Buffer.byteLength(JSON.stringify({ artifacts: candidate }), "utf8");
+    if (current.length && size > limit) {
+      batches.push(current);
+      current = [art];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) batches.push(current);
+  return batches;
+}
+
+/** Decode an upload file ({ name, type, content, encoding }) to bytes. */
+export function decodeUploadFile(file) {
+  if (!file) return Buffer.alloc(0);
+  const content = file.content;
+  if (Buffer.isBuffer(content)) return content;
+  if (content instanceof Uint8Array) return Buffer.from(content);
+  if (content instanceof ArrayBuffer) return Buffer.from(content);
+  return Buffer.from(String(content ?? ""), file.encoding === "base64" ? "base64" : "utf8");
+}
+
+/**
+ * Retry idempotent requests with exponential backoff. 429 and 5xx responses
+ * (plus network errors) are retried; other 4xx responses are returned as-is.
+ */
+export async function fetchWithRetry(fetchImpl, url, init, { retries = DEFAULT_UPLOAD_RETRIES, baseDelayMs = 200, onRetry } = {}) {
+  let attempt = 0;
+  for (;;) {
+    try {
+      const res = await fetchImpl(url, init);
+      const retryable = res.status === 429 || res.status >= 500;
+      if (!retryable || attempt >= retries) return res;
+      const retryAfter = Number(res.headers && res.headers.get && res.headers.get("retry-after"));
+      const delayMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : baseDelayMs * 2 ** attempt;
+      if (onRetry) onRetry({ attempt: attempt + 1, status: res.status, delayMs });
+      await sleep(delayMs);
+      attempt += 1;
+    } catch (err) {
+      if (attempt >= retries) throw err;
+      const delayMs = baseDelayMs * 2 ** attempt;
+      if (onRetry) onRetry({ attempt: attempt + 1, error: err, delayMs });
+      await sleep(delayMs);
+      attempt += 1;
+    }
+  }
+}
+
+async function readJsonResponse(res, context) {
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!res.ok) {
+    const msg = json && json.error && json.error.message ? json.error.message : text || `HTTP ${res.status}`;
+    const err = new Error(`${context} (${res.status}): ${msg}`);
+    err.status = res.status;
+    err.code = json && json.error ? json.error.code : undefined;
+    err.details = json && json.error ? json.error.details : undefined;
+    throw err;
+  }
+  return json;
+}
+
+/**
+ * Upload a run: metadata first (always, so provenance survives --no-files),
+ * then artifact bytes as chunked raw streams. Never one giant base64 JSON POST.
+ */
+export async function uploadRunToServer({
+  serverUrl,
+  token,
+  run,
+  files = [],
+  includeFiles = true,
+  maxRequestBytes = DEFAULT_MAX_REQUEST_BYTES,
+  retries = DEFAULT_UPLOAD_RETRIES,
+  fetch: fetchImpl = globalThis.fetch,
+  onProgress,
+}) {
   const base = String(serverUrl).replace(/\/+$/, "");
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
+  const progress = typeof onProgress === "function" ? onProgress : () => {};
+  const retryOpts = { retries, onRetry: (ev) => progress({ phase: "retry", ...ev }) };
 
+  const manifest = Array.isArray(run.artifacts) ? run.artifacts : [];
+  const { artifacts: _manifest, ...runDoc } = run;
   const body = {
     projectId: run.projectId,
     designId: run.designId,
@@ -276,27 +376,111 @@ export async function uploadRunToServer({ serverUrl, token, run, files = [], inc
     tags: run.tags,
     startedAt: run.startedAt,
     id: run.id || undefined,
-    run,
-    files: includeFiles ? files : [],
+    run: runDoc,
+    files: [],
+    // Provenance is registered separately in bounded batches right after the
+    // run record exists, so the ingest body itself stays small.
+    metadataOnly: true,
   };
 
-  const res = await fetch(`${base}/api/runs/ingest`, {
+  const ingestRes = await fetchWithRetry(fetchImpl, `${base}/api/runs/ingest`, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
-  });
-  const text = await res.text();
-  let json = null;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    json = null;
+  }, retryOpts);
+  const ingestJson = await readJsonResponse(ingestRes, "Upload failed");
+  const runId = ingestJson.id || (ingestJson.run && ingestJson.run.id);
+
+  const registeredArtifacts = [];
+  const batches = chunkArtifactManifest(manifest, maxRequestBytes);
+  for (let i = 0; i < batches.length; i += 1) {
+    const res = await fetchWithRetry(fetchImpl, `${base}/api/runs/${encodeURIComponent(runId)}/artifacts/register`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ artifacts: batches[i] }),
+    }, retryOpts);
+    const regJson = await readJsonResponse(res, "Artifact metadata upload failed");
+    if (regJson && Array.isArray(regJson.artifacts)) registeredArtifacts.push(...regJson.artifacts);
+    progress({ phase: "metadata", batch: i + 1, batches: batches.length, artifacts: batches[i].length });
   }
-  if (!res.ok) {
-    const msg = json && json.error && json.error.message ? json.error.message : text || `HTTP ${res.status}`;
-    throw new Error(`Upload failed (${res.status}): ${msg}`);
+
+  const uploadedArtifacts = [];
+  if (includeFiles && files.length) {
+    const chunkSize = Math.max(1, Number(maxRequestBytes) || DEFAULT_MAX_REQUEST_BYTES);
+    const totalBytes = files.reduce((sum, f) => sum + decodeUploadFile(f).length, 0);
+    let sentBytes = 0;
+
+    for (let fi = 0; fi < files.length; fi += 1) {
+      const file = files[fi];
+      const buf = decodeUploadFile(file);
+      const uploadId = `${runId}|${file.name}|${buf.length}`;
+      const chunks = Math.max(1, Math.ceil(buf.length / chunkSize));
+      let offset = 0;
+      let chunkIndex = 0;
+      let done = false;
+
+      while (!done) {
+        const end = Math.min(buf.length, offset + chunkSize);
+        const final = end >= buf.length;
+        const chunk = buf.subarray(offset, end);
+        const chunkHeaders = {
+          "Content-Type": "application/octet-stream",
+          "X-Artifact-Name": encodeURIComponent(file.name),
+          "X-Artifact-Type": file.type || "unknown",
+          "X-Upload-Id": uploadId,
+          "X-Chunk-Index": String(chunkIndex),
+          "X-Chunk-Offset": String(offset),
+          "X-Chunk-Final": final ? "1" : "0",
+        };
+        if (token) chunkHeaders.Authorization = `Bearer ${token}`;
+
+        const res = await fetchWithRetry(fetchImpl, `${base}/api/runs/${encodeURIComponent(runId)}/artifacts`, {
+          method: "POST",
+          headers: chunkHeaders,
+          body: chunk,
+        }, { retries, onRetry: (ev) => progress({ phase: "retry", file: file.name, ...ev }) });
+
+        if (res.status === 409) {
+          const errJson = await res.json().catch(() => null);
+          const expected = errJson && errJson.error && errJson.error.details
+            ? errJson.error.details.expectedOffset
+            : undefined;
+          if (Number.isInteger(expected) && expected > offset && expected <= buf.length) {
+            // The server already stored part (or all) of this chunk before the
+            // response was lost. Resume from its offset instead of duplicating.
+            offset = expected;
+            chunkIndex += 1;
+            continue;
+          }
+        }
+
+        const json = await readJsonResponse(res, `Artifact upload failed for ${file.name}`);
+        if (final && json && json.artifact) uploadedArtifacts.push(json.artifact);
+        offset = end;
+        chunkIndex += 1;
+        sentBytes += chunk.length;
+        progress({
+          phase: "file",
+          file: file.name,
+          fileIndex: fi + 1,
+          files: files.length,
+          chunkIndex,
+          chunks,
+          bytesSent: sentBytes,
+          bytesTotal: totalBytes,
+        });
+        done = final;
+      }
+    }
   }
-  return json;
+
+  // One record per artifact name: registered provenance, then payload-upgraded
+  // records from the streamed uploads.
+  const byName = new Map();
+  for (const art of [...(ingestJson.artifacts || []), ...registeredArtifacts, ...uploadedArtifacts]) {
+    if (art && art.name) byName.set(art.name, art);
+  }
+  return { ...ingestJson, runId, artifacts: [...byName.values()], uploadedArtifacts };
 }
 
 function parseCliArgs(argv) {
@@ -305,6 +489,8 @@ function parseCliArgs(argv) {
     tags: [],
     includeFiles: true,
     json: true,
+    maxRequestBytes: DEFAULT_MAX_REQUEST_BYTES,
+    retries: DEFAULT_UPLOAD_RETRIES,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -326,11 +512,13 @@ function parseCliArgs(argv) {
         .filter(Boolean);
     } else if (a === "--no-files") opt.includeFiles = false;
     else if (a === "--include-files") opt.includeFiles = true;
+    else if (a === "--max-request-bytes") opt.maxRequestBytes = Number(argv[++i]);
+    else if (a === "--retries") opt.retries = Number(argv[++i]);
     else if (a === "--text") opt.json = false;
     else if (a === "--json") opt.json = true;
     else if (a === "--help" || a === "-h") {
       console.log(
-        "Usage: node scripts/upload-cli.mjs --dir <run-dir> [--out run.json] [--server url --project id --design id --block id --stage stage] [--token tok] [--tags a,b] [--tool name] [--id runId] [--status completed] [--no-files]"
+        "Usage: node scripts/upload-cli.mjs --dir <run-dir> [--out run.json] [--server url --project id --design id --block id --stage stage] [--token tok] [--tags a,b] [--tool name] [--id runId] [--status completed] [--no-files] [--max-request-bytes N] [--retries N]"
       );
       process.exit(0);
     } else {
@@ -385,6 +573,18 @@ async function main() {
         run,
         files: uploadFiles,
         includeFiles: opt.includeFiles,
+        maxRequestBytes: opt.maxRequestBytes,
+        retries: opt.retries,
+        onProgress: (ev) => {
+          if (ev.phase === "retry") {
+            const why = ev.status ? `HTTP ${ev.status}` : (ev.error && ev.error.message) || "network error";
+            process.stderr.write(`[upload-cli] retry ${ev.attempt} after ${why} in ${ev.delayMs}ms\n`);
+          } else if (ev.phase === "metadata") {
+            process.stderr.write(`[upload-cli] artifact metadata batch ${ev.batch}/${ev.batches} (${ev.artifacts} artifacts)\n`);
+          } else if (ev.phase === "file") {
+            process.stderr.write(`[upload-cli] ${ev.file} chunk ${ev.chunkIndex}/${ev.chunks} - ${ev.bytesSent}/${ev.bytesTotal} bytes\n`);
+          }
+        },
       });
     }
 

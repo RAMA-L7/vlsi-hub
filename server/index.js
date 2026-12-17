@@ -34,7 +34,8 @@ export function createServer(options = {}) {
     webhooks,
     sse,
     corsOrigin: options.corsOrigin || "*",
-    maxBodyBytes: options.maxBodyBytes || 25 * 1024 * 1024,
+    maxBodyBytes: options.maxBodyBytes ?? 25 * 1024 * 1024,
+    maxFileBytes: options.maxFileBytes ?? 2 * 1024 * 1024 * 1024,
     version: options.version || "0.11.0",
   });
 

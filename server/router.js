@@ -2,6 +2,14 @@
 // Pure Node built-ins + existing pure-ESM domain engines (gates, workflow,
 // experiments, signoff).
 
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
 import { evaluateGate } from "../src/analysis/gates/index.js";
 import { analyzeExperiments } from "../src/analysis/experiments/index.js";
 import { evaluateWorkflow, gateEvidenceOf, normalizePolicy } from "../src/workflow/index.js";
@@ -9,10 +17,11 @@ import { StorageError, ERROR_CODES } from "../src/storage/errors.js";
 import { WEBHOOK_EVENTS } from "./webhooks.js";
 
 class HttpError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details) {
     super(message);
     this.status = status;
     this.code = code;
+    if (details !== undefined) this.details = details;
   }
 }
 
@@ -106,8 +115,10 @@ async function readJsonBody(req, maxBodyBytes) {
       total += chunk.length;
       if (total > maxBodyBytes) {
         settled = true;
+        // Let the router send a proper 413 response; drain (not destroy) the
+        // rest of the body so the connection is not reset under the client.
+        req.resume();
         reject(new HttpError(413, "PAYLOAD_TOO_LARGE", `Request body exceeds ${maxBodyBytes} bytes limit`));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
@@ -134,6 +145,37 @@ async function readJsonBody(req, maxBodyBytes) {
   });
 }
 
+/**
+ * Stream a request body to a file, enforcing a byte limit as data arrives so a
+ * huge artifact is never buffered in memory. Appends when the file exists.
+ */
+async function streamRequestToFile(req, filePath, maxBytes) {
+  await fsp.mkdir(path.dirname(filePath), { recursive: true });
+  const append = fs.existsSync(filePath);
+  let total = 0;
+  const limiter = new Transform({
+    transform(chunk, _enc, cb) {
+      total += chunk.length;
+      if (total > maxBytes) {
+        cb(new HttpError(413, "PAYLOAD_TOO_LARGE", `Artifact exceeds ${maxBytes} bytes per-file limit`));
+        return;
+      }
+      cb(null, chunk);
+    },
+  });
+  try {
+    await pipeline(req, limiter, fs.createWriteStream(filePath, { flags: append ? "a" : "w" }));
+  } catch (err) {
+    await fsp.unlink(filePath).catch(() => {});
+    throw err;
+  }
+  return total;
+}
+
+function uploadTempDir(store) {
+  return store && store.dataDir ? path.join(store.dataDir, "tmp") : path.join(os.tmpdir(), "vlsi-hub-uploads");
+}
+
 function sendJson(res, status, data, corsHeaders) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
@@ -146,7 +188,7 @@ function sendJson(res, status, data, corsHeaders) {
 
 function mapError(err) {
   if (err instanceof HttpError) {
-    return { status: err.status, code: err.code, message: err.message };
+    return { status: err.status, code: err.code, message: err.message, details: err.details };
   }
   if (err instanceof StorageError) {
     if (err.code === ERROR_CODES.NOT_FOUND) {
@@ -186,12 +228,13 @@ export function createRouter({
   sse,
   corsOrigin = "*",
   maxBodyBytes = 25 * 1024 * 1024,
+  maxFileBytes = 2 * 1024 * 1024 * 1024,
   version = "0.11.0",
 } = {}) {
   const corsHeaders = {
     "Access-Control-Allow-Origin": corsOrigin,
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-API-Key, X-Forwarded-User, X-Forwarded-Role, X-Forwarded-Email",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-API-Key, X-Forwarded-User, X-Forwarded-Role, X-Forwarded-Email, X-Artifact-Name, X-Artifact-Type, X-Upload-Id, X-Chunk-Index, X-Chunk-Offset, X-Chunk-Final",
   };
 
   function requireRole(user, minRole) {
@@ -479,6 +522,98 @@ export function createRouter({
           seq: result.seq,
           id: result.id,
         }, corsHeaders);
+      }
+
+      // Metadata-only artifact registration (upload-cli --no-files, or
+      // provenance sent before the payload chunks). Never creates a blob.
+      const artifactRegisterMatch = /^\/api\/runs\/([^/]+)\/artifacts\/register$/.exec(pathname);
+      if (artifactRegisterMatch) {
+        if (method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", `Method ${method} not allowed`);
+        requireRole(user, "engineer");
+        const runId = decodeURIComponent(artifactRegisterMatch[1]);
+        await store.getRunRecord(runId);
+        const body = await readJsonBody(req, maxBodyBytes);
+        const list = Array.isArray(body.artifacts) ? body.artifacts : [];
+        const registered = [];
+        for (const meta of list) {
+          if (!meta || !meta.name) continue;
+          const { artifact, reused } = await store.registerArtifact({
+            runId,
+            name: meta.name,
+            type: meta.type,
+            sha256: meta.sha256,
+            sizeBytes: meta.sizeBytes,
+            meta: { source: "cli-manifest" },
+          });
+          registered.push({ ...artifact, reused });
+        }
+        return sendJson(res, 201, { registered: registered.length, artifacts: registered }, corsHeaders);
+      }
+
+      // Streamed artifact upload: the body is the artifact bytes (raw), never
+      // base64-in-JSON. Chunks are appended in offset order and finalized into
+      // a deduplicated blob. Per-file limit is independent of maxBodyBytes.
+      const artifactUploadMatch = /^\/api\/runs\/([^/]+)\/artifacts$/.exec(pathname);
+      if (artifactUploadMatch) {
+        if (method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", `Method ${method} not allowed`);
+        requireRole(user, "engineer");
+        const runId = decodeURIComponent(artifactUploadMatch[1]);
+        await store.getRunRecord(runId);
+
+        const rawName = req.headers["x-artifact-name"];
+        const name = rawName ? decodeURIComponent(String(rawName)) : "";
+        if (!name) throw new HttpError(400, "VALIDATION", "X-Artifact-Name header is required");
+        const type = req.headers["x-artifact-type"] ? String(req.headers["x-artifact-type"]) : "unknown";
+        const uploadIdRaw = req.headers["x-upload-id"] ? String(req.headers["x-upload-id"]) : null;
+        const chunkIndex = req.headers["x-chunk-index"] !== undefined ? Number(req.headers["x-chunk-index"]) : 0;
+        const chunkOffset = req.headers["x-chunk-offset"] !== undefined ? Number(req.headers["x-chunk-offset"]) : 0;
+        const final = req.headers["x-chunk-final"] === undefined ? true : String(req.headers["x-chunk-final"]) === "1";
+        if (!Number.isInteger(chunkIndex) || chunkIndex < 0 || !Number.isInteger(chunkOffset) || chunkOffset < 0) {
+          throw new HttpError(400, "VALIDATION", "X-Chunk-Index and X-Chunk-Offset must be non-negative integers");
+        }
+
+        const key = crypto
+          .createHash("sha256")
+          .update(`${runId}|${name}|${uploadIdRaw || "single"}`)
+          .digest("hex")
+          .slice(0, 32);
+        const partPath = path.join(uploadTempDir(store), `upload-${key}.part`);
+
+        if (chunkIndex === 0) await fsp.rm(partPath, { force: true });
+        const exists = fs.existsSync(partPath);
+        const priorSize = exists ? (await fsp.stat(partPath)).size : 0;
+        if (chunkIndex > 0 && !exists) {
+          throw new HttpError(409, "UPLOAD_GAP", "Previous chunk is missing; restart the upload from chunk 0");
+        }
+        if (priorSize !== chunkOffset) {
+          throw new HttpError(409, "UPLOAD_OFFSET_MISMATCH", `Expected chunk offset ${priorSize}, got ${chunkOffset}`, {
+            expectedOffset: priorSize,
+          });
+        }
+        if (priorSize >= maxFileBytes) {
+          throw new HttpError(413, "PAYLOAD_TOO_LARGE", `Artifact exceeds ${maxFileBytes} bytes per-file limit`);
+        }
+
+        const written = await streamRequestToFile(req, partPath, maxFileBytes - priorSize);
+        const receivedBytes = priorSize + written;
+
+        if (!final) {
+          return sendJson(res, 202, {
+            uploadId: uploadIdRaw,
+            chunkIndex,
+            receivedBytes,
+            nextOffset: receivedBytes,
+          }, corsHeaders);
+        }
+
+        const { artifact, blobReused } = await store.persistArtifactFromFile({
+          runId,
+          name,
+          type,
+          filePath: partPath,
+          meta: { source: "streamed-upload" },
+        });
+        return sendJson(res, 201, { artifact, blobReused }, corsHeaders);
       }
 
       if (pathname === "/api/runs") {
@@ -1037,7 +1172,11 @@ export function createRouter({
       const mapped = mapError(err);
       if (!res.headersSent) {
         sendJson(res, mapped.status, {
-          error: { code: mapped.code, message: mapped.message },
+          error: {
+            code: mapped.code,
+            message: mapped.message,
+            ...(mapped.details !== undefined ? { details: mapped.details } : {}),
+          },
         }, corsHeaders);
       }
     }

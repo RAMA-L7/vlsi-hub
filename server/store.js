@@ -79,6 +79,16 @@ function sha256Buffer(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
 }
 
+function sha256File(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    const stream = fs.createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
 function validateSha256(hex) {
   if (!/^[a-f0-9]{64}$/i.test(String(hex || ""))) {
     throw new StorageError(ERROR_CODES.VALIDATION, `Invalid sha256 digest: ${hex}`, {
@@ -514,15 +524,98 @@ export class FileStore {
     }
     const buf = toBuffer(content, encoding);
     const { sha256, sizeBytes, blobReused } = await this.putBlob(buf);
+    // A provenance-only record from an earlier metadata upload is upgraded in
+    // place (same id) once the payload arrives - never duplicated.
+    const existing = [...this._maps.artifacts.values()].find(
+      (a) => a.runId === String(runId) && a.name === String(name)
+    );
+    const mergedMeta = { ...((existing && existing.meta) || {}), ...(meta || {}) };
+    delete mergedMeta.provenanceOnly;
     const artifact = {
-      id: newId("art"),
+      id: existing ? existing.id : newId("art"),
       runId: String(runId),
       name: String(name),
       type: type || "unknown",
       sha256,
       sizeBytes,
       parsedAt: parsedAt || now(),
-      meta,
+      meta: Object.keys(mergedMeta).length ? mergedMeta : undefined,
+    };
+    this._maps.artifacts.set(artifact.id, artifact);
+    await this._persist("artifacts");
+    return { artifact, blobReused };
+  }
+
+  /**
+   * Register artifact provenance without a payload (metadata-only uploads).
+   * Never fabricates content: the record carries the reported digest/size and
+   * `meta.provenanceOnly` when no bytes were uploaded.
+   */
+  async registerArtifact({ runId, name, type, sha256, sizeBytes, meta }) {
+    await this._ensureReady();
+    if (!runId) throw new StorageError(ERROR_CODES.VALIDATION, "runId is required", { operation: "registerArtifact" });
+    if (name == null || name === "") {
+      throw new StorageError(ERROR_CODES.VALIDATION, "artifact name is required", { operation: "registerArtifact" });
+    }
+    const existing = [...this._maps.artifacts.values()].find(
+      (a) => a.runId === String(runId) && a.name === String(name)
+    );
+    if (existing) return { artifact: existing, reused: true };
+    const artifact = {
+      id: newId("art"),
+      runId: String(runId),
+      name: String(name),
+      type: type || "unknown",
+      sha256: sha256 || null,
+      sizeBytes: typeof sizeBytes === "number" ? sizeBytes : 0,
+      parsedAt: now(),
+      // No bytes were uploaded on this path - never pretend there is a blob.
+      meta: { ...(meta || {}), provenanceOnly: true },
+    };
+    this._maps.artifacts.set(artifact.id, artifact);
+    await this._persist("artifacts");
+    return { artifact, reused: false };
+  }
+
+  /**
+   * Persist an artifact whose bytes were streamed to a temp file. The blob is
+   * hashed and moved into place without loading the file into memory.
+   */
+  async persistArtifactFromFile({ runId, name, type, filePath, meta }) {
+    await this._ensureReady();
+    if (!runId) throw new StorageError(ERROR_CODES.VALIDATION, "runId is required", { operation: "persistArtifactFromFile" });
+    if (name == null || name === "") {
+      throw new StorageError(ERROR_CODES.VALIDATION, "artifact name is required", { operation: "persistArtifactFromFile" });
+    }
+    if (!this.dataDir) {
+      const buf = await fsp.readFile(filePath);
+      await fsp.unlink(filePath).catch(() => {});
+      return this.persistArtifact({ runId, name, type, content: buf, meta });
+    }
+    const sha256 = await sha256File(filePath);
+    const stat = await fsp.stat(filePath);
+    const blobPath = path.join(this.blobsDir, sha256);
+    let blobReused = false;
+    if (fs.existsSync(blobPath)) {
+      blobReused = true;
+      await fsp.unlink(filePath).catch(() => {});
+    } else {
+      await fsp.rename(filePath, blobPath);
+    }
+    const existing = [...this._maps.artifacts.values()].find(
+      (a) => a.runId === String(runId) && a.name === String(name)
+    );
+    const mergedMeta = { ...((existing && existing.meta) || {}), ...(meta || {}) };
+    delete mergedMeta.provenanceOnly;
+    const artifact = {
+      id: existing ? existing.id : newId("art"),
+      runId: String(runId),
+      name: String(name),
+      type: type || "unknown",
+      sha256,
+      sizeBytes: stat.size,
+      parsedAt: now(),
+      meta: Object.keys(mergedMeta).length ? mergedMeta : undefined,
     };
     this._maps.artifacts.set(artifact.id, artifact);
     await this._persist("artifacts");
@@ -699,7 +792,8 @@ export class FileStore {
         (Array.isArray(runPayload.paths) && runPayload.paths.length > 0))
     );
 
-    if (!files.length && !hasNormalizedData) {
+    const hasArtifactManifest = Array.isArray(runPayload.artifacts) && runPayload.artifacts.length > 0;
+    if (!files.length && !hasNormalizedData && !hasArtifactManifest && !input.metadataOnly) {
       throw new StorageError(
         ERROR_CODES.VALIDATION,
         "At least one EDA file or normalized run payload is required",
@@ -819,6 +913,24 @@ export class FileStore {
         meta: { tool },
       });
       artifacts.push({ ...artifact, blobReused });
+    }
+    // Metadata-only ingestion (upload-cli --no-files, or payloads sent later
+    // through the streamed artifact endpoint) must still keep provenance:
+    // every artifact declared by the run payload becomes a record, never a
+    // fabricated blob.
+    const uploadedNames = new Set(artifacts.map((a) => a.name));
+    for (const meta of Array.isArray(runPayload.artifacts) ? runPayload.artifacts : []) {
+      if (!meta || !meta.name || uploadedNames.has(String(meta.name))) continue;
+      const { artifact } = await this.registerArtifact({
+        runId: seqInfo.id,
+        name: meta.name,
+        type: meta.type,
+        sha256: meta.sha256,
+        sizeBytes: meta.sizeBytes,
+        meta: { tool, source: "run-manifest" },
+      });
+      artifacts.push(artifact);
+      uploadedNames.add(String(meta.name));
     }
 
     const fullRun = { ...runRecord, artifacts };
