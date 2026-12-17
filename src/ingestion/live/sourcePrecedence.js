@@ -70,15 +70,24 @@ export function metricSourceMeta(sourceType, sourceArtifactId = null, opts = {})
 }
 
 /**
- * Timing metrics backed by a path table are stronger evidence than a summary
- * CSV written in the same stage. A final summary may still correct a QoR
- * report, and may correct timing from an EARLIER stage, but it never replaces
- * same-stage path-derived WNS/TNS/NVP.
+ * Metrics backed by a dedicated report are stronger evidence than a summary
+ * CSV written in the same stage. A final summary may still correct an earlier
+ * stage, but it never replaces same-stage path-derived timing or a dedicated
+ * power report.
  */
 export const PATH_DERIVED_TIMING_KEYS = new Set([
   "qor.wns", "qor.tns", "qor.nvp",
   "timing.holdWns", "timing.holdTns", "timing.holdNvp",
 ]);
+
+export const DEDICATED_POWER_KEYS = new Set(["qor.dynamicPower", "qor.leakagePower"]);
+
+function isDedicatedEvidenceFor(meta, metricKey) {
+  if (!meta) return false;
+  if (PATH_DERIVED_TIMING_KEYS.has(metricKey) && meta.sourceKind === SOURCE_KINDS.timing_rpt) return true;
+  if (DEDICATED_POWER_KEYS.has(metricKey) && (meta.sourceKind === SOURCE_KINDS.qor_rpt || meta.sourceKind === SOURCE_KINDS.signoff_rpt)) return true;
+  return false;
+}
 
 export function isFinalSummarySource(source = {}) {
   return sourceLevel(source.sourceType, source) > SOURCE_PRECEDENCE.signoff_rpt;
@@ -94,11 +103,10 @@ function isFinalSummaryMeta(meta) {
   return !!meta && typeof meta.sourceLevel === "number" && meta.sourceLevel > SOURCE_PRECEDENCE.signoff_rpt;
 }
 
-export function finalSummaryIsBlockedByPathEvidence(prevMeta, source, metricKey) {
+export function finalSummaryIsBlockedByDedicatedEvidence(prevMeta, source, metricKey) {
   if (!prevMeta || !isFinalSummarySource(source)) return false;
-  if (prevMeta.sourceKind !== SOURCE_KINDS.timing_rpt) return false;
-  if (!PATH_DERIVED_TIMING_KEYS.has(metricKey)) return false;
-  // Same stage (or unknown stage on one side): keep the path evidence.
+  if (!isDedicatedEvidenceFor(prevMeta, metricKey)) return false;
+  // Same stage (or unknown stage on one side): keep the dedicated evidence.
   return sameStage(prevMeta.sourceStage, source.stage);
 }
 
@@ -107,9 +115,12 @@ export function finalSummaryIsBlockedByPathEvidence(prevMeta, source, metricKey)
  * is arbitrary) may reclaim a timing metric from that summary in the same
  * stage. Path-level evidence always wins over a same-stage summary.
  */
-export function pathEvidenceOverridesFinalSummary(prevMeta, source, metricKey) {
-  if (!source || source.sourceType !== "timing_rpt") return false;
-  if (!isFinalSummaryMeta(prevMeta)) return false;
-  if (!PATH_DERIVED_TIMING_KEYS.has(metricKey)) return false;
+export function dedicatedEvidenceOverridesFinalSummary(prevMeta, source, metricKey) {
+  if (!source || !isFinalSummaryMeta(prevMeta)) return false;
+  const sourceKindNow = sourceKind(source.sourceType, source);
+  const dedicated = PATH_DERIVED_TIMING_KEYS.has(metricKey)
+    ? sourceKindNow === SOURCE_KINDS.timing_rpt
+    : DEDICATED_POWER_KEYS.has(metricKey) && (sourceKindNow === SOURCE_KINDS.qor_rpt || sourceKindNow === SOURCE_KINDS.signoff_rpt);
+  if (!dedicated) return false;
   return sameStage(prevMeta.sourceStage, source.stage);
 }

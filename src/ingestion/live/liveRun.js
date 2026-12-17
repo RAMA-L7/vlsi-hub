@@ -12,8 +12,8 @@
 import {
   metricSourceMeta,
   sourceLevel,
-  finalSummaryIsBlockedByPathEvidence,
-  pathEvidenceOverridesFinalSummary,
+  finalSummaryIsBlockedByDedicatedEvidence,
+  dedicatedEvidenceOverridesFinalSummary,
 } from "./sourcePrecedence.js";
 
 /**
@@ -91,9 +91,9 @@ function mergeMetrics(existing, parsed, changed, source, existingSources) {
       if (typeof v !== "number" || Number.isNaN(v)) continue;
       const prevMeta = prevSources[k];
       const metricKey = `${ns}.${k}`;
-      const reclaim = pathEvidenceOverridesFinalSummary(prevMeta, source || {}, metricKey);
+      const reclaim = dedicatedEvidenceOverridesFinalSummary(prevMeta, source || {}, metricKey);
       if (prevMeta && newLevel < prevMeta.sourceLevel && !reclaim) continue;
-      if (finalSummaryIsBlockedByPathEvidence(prevMeta, source || {}, metricKey)) continue;
+      if (finalSummaryIsBlockedByDedicatedEvidence(prevMeta, source || {}, metricKey)) continue;
       if (prev[k] !== v) changed.metrics.push(`${ns}.${k}`);
       next[k] = v;
       nextSources[k] = source
