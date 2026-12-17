@@ -14,6 +14,10 @@ export { evaluateTargets } from "./evaluateTargets.js";
 export { evaluateBaseline } from "./evaluateBaseline.js";
 export { formatGateText } from "./reportText.js";
 export { applyWaiversToGateReport } from "./waiverReport.js";
+export {
+  nextTargetRowId, toTargetRows, addTargetRow, updateTargetRow, removeTargetRow, rowsToTargets,
+  toRuleRows, addRuleRow, updateRuleRow, removeRuleRow, rowsToBaselineRules,
+} from "./targetRows.js";
 
 import { evaluateTargets } from "./evaluateTargets.js";
 import { evaluateBaseline } from "./evaluateBaseline.js";

@@ -4,7 +4,11 @@
 
 import { useMemo, useState } from "react";
 import { ShieldCheck, ShieldAlert, Settings2, Plus, Trash2, X } from "lucide-react";
-import { evaluateGate, OPERATORS } from "./analysis/gates/index.js";
+import {
+  evaluateGate, OPERATORS,
+  toTargetRows, addTargetRow, updateTargetRow, removeTargetRow, rowsToTargets,
+  toRuleRows, addRuleRow, updateRuleRow, removeRuleRow, rowsToBaselineRules,
+} from "./analysis/gates/index.js";
 
 const C = {
   pass:   { fg:"#27500A", bg:"#EAF3DE", border:"#97C459", mid:"#639922" },
@@ -179,29 +183,19 @@ function ResultRow({ r, label, onCreateWaiver }) {
 }
 
 function GateConfigModal({ initial, onClose, onSave }) {
-  const [targets, setTargets] = useState(toTargetRows(initial.targets));
-  const [rules, setRules] = useState(initial.baselineRules.map((r, i) => ({ id: i, ...r })));
+  const [targets, setTargets] = useState(() => toTargetRows(initial.targets));
+  const [rules, setRules] = useState(() => toRuleRows(initial.baselineRules));
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const updateTarget = (id, patch) => setTargets((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
-  const updateRule = (id, patch) => setRules((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const updateTarget = (id, patch) => setTargets((rows) => updateTargetRow(rows, id, patch));
+  const updateRule = (id, patch) => setRules((rows) => updateRuleRow(rows, id, patch));
 
   const save = async () => {
-    const outTargets = {};
-    for (const t of targets) {
-      const metric = (t.metric || "").trim();
-      if (!metric) continue;
-      if (t.value === "" || isNaN(Number(t.value))) { setError(`Target for "${metric}" needs a numeric value.`); return; }
-      outTargets[metric] = { operator: t.operator, value: Number(t.value), blocking: t.blocking };
-    }
-    const outRules = [];
-    for (const r of rules) {
-      const metric = (r.metric || "").trim();
-      if (!metric) continue;
-      if (r.allowed === "" || isNaN(Number(r.allowed)) || Number(r.allowed) < 0) { setError(`Baseline rule for "${metric}" needs a non-negative numeric allowed regression.`); return; }
-      outRules.push({ metric, allowedRegression: Number(r.allowed), blocking: r.blocking });
-    }
+    const { targets: outTargets, errors: targetErrors } = rowsToTargets(targets);
+    if (targetErrors.length) { setError(targetErrors[0].message); return; }
+    const { rules: outRules, errors: ruleErrors } = rowsToBaselineRules(rules);
+    if (ruleErrors.length) { setError(ruleErrors[0].message); return; }
     setError(null);
     setBusy(true);
     try {
@@ -236,10 +230,10 @@ function GateConfigModal({ initial, onClose, onSave }) {
             <label style={{ display:"flex", alignItems:"center", gap:4, fontSize:11, color:"#374151" }}>
               <input type="checkbox" checked={t.blocking} onChange={(e) => updateTarget(t.id, { blocking: e.target.checked })}/> blocking
             </label>
-            <button onClick={() => setTargets((rows) => rows.filter((r) => r.id !== t.id))} style={{ marginLeft:"auto", border:"none", background:"none", cursor:"pointer", color:"#9ca3af" }}><Trash2 size={13}/></button>
+            <button onClick={() => setTargets((rows) => removeTargetRow(rows, t.id))} style={{ marginLeft:"auto", border:"none", background:"none", cursor:"pointer", color:"#9ca3af" }}><Trash2 size={13}/></button>
           </div>
         ))}
-        <button onClick={() => setTargets((rows) => [...rows, { id: Date.now(), metric: "", operator: ">=", value: "", blocking: true }])}
+        <button onClick={() => setTargets((rows) => addTargetRow(rows))}
           style={{ display:"flex", alignItems:"center", gap:4, border:"1px dashed #d1d5db", background:"#fff", color:"#6b7280", fontSize:11, fontWeight:600, padding:"5px 10px", borderRadius:8, cursor:"pointer", marginBottom:14 }}>
           <Plus size={12}/> Add target
         </button>
@@ -256,10 +250,10 @@ function GateConfigModal({ initial, onClose, onSave }) {
             <label style={{ display:"flex", alignItems:"center", gap:4, fontSize:11, color:"#374151" }}>
               <input type="checkbox" checked={r.blocking} onChange={(e) => updateRule(r.id, { blocking: e.target.checked })}/> blocking
             </label>
-            <button onClick={() => setRules((rows) => rows.filter((x) => x.id !== r.id))} style={{ marginLeft:"auto", border:"none", background:"none", cursor:"pointer", color:"#9ca3af" }}><Trash2 size={13}/></button>
+            <button onClick={() => setRules((rows) => removeRuleRow(rows, r.id))} style={{ marginLeft:"auto", border:"none", background:"none", cursor:"pointer", color:"#9ca3af" }}><Trash2 size={13}/></button>
           </div>
         ))}
-        <button onClick={() => setRules((rows) => [...rows, { id: Date.now(), metric: "", allowed: "", blocking: true }])}
+        <button onClick={() => setRules((rows) => addRuleRow(rows))}
           style={{ display:"flex", alignItems:"center", gap:4, border:"1px dashed #d1d5db", background:"#fff", color:"#6b7280", fontSize:11, fontWeight:600, padding:"5px 10px", borderRadius:8, cursor:"pointer" }}>
           <Plus size={12}/> Add baseline rule
         </button>
@@ -276,15 +270,6 @@ function GateConfigModal({ initial, onClose, onSave }) {
       </div>
     </div>
   );
-}
-
-function toTargetRows(targets) {
-  return Object.entries(targets).map(([metric, spec], i) => {
-    if (spec && typeof spec === "object") {
-      return { id: i, metric, operator: spec.operator || ">=", value: String(spec.value ?? ""), blocking: spec.blocking !== false };
-    }
-    return { id: i, metric, operator: ">=", value: String(spec ?? ""), blocking: true };
-  });
 }
 
 function fmt(v) {

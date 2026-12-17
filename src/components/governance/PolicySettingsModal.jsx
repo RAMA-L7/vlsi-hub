@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Sliders, Plus, Trash2, X, Download, Upload, AlertCircle } from "lucide-react";
-import { OPERATORS } from "../../analysis/gates/index.js";
+import { OPERATORS, toTargetRows, toRuleRows, addTargetRow } from "../../analysis/gates/index.js";
 import { DEFAULT_POLICY, normalizePolicy } from "../../workflow/index.js";
 import { DEFAULT_SIGNOFF_CONFIG } from "../../analysis/signoff/index.js";
 import { downloadTextFile } from "./actorConnection.js";
@@ -16,24 +16,6 @@ const COMMON_TARGET_PRESETS = [
   { metric: "physical.drcViolations", operator: "==", value: 0, blocking: true },
   { metric: "timing.holdWns", operator: ">=", value: 0, blocking: true },
 ];
-
-function toTargetRows(targets) {
-  return Object.entries(targets || {}).map(([metric, spec], i) => {
-    if (spec && typeof spec === "object") {
-      return { id: i + 1, metric, operator: spec.operator || ">=", value: String(spec.value ?? ""), blocking: spec.blocking !== false };
-    }
-    return { id: i + 1, metric, operator: ">=", value: String(spec ?? ""), blocking: true };
-  });
-}
-
-function toRuleRows(baselineRules) {
-  return (Array.isArray(baselineRules) ? baselineRules : []).map((r, i) => ({
-    id: i + 1,
-    metric: r.metric || "",
-    allowed: r.allowedRegression !== undefined ? String(r.allowedRegression) : "",
-    blocking: r.blocking !== false,
-  }));
-}
 
 function numOrEmpty(v) {
   return typeof v === "number" && Number.isFinite(v) ? String(v) : "";
@@ -254,10 +236,7 @@ export default function PolicySettingsModal({
   };
 
   const addPreset = (preset) => {
-    setTargets((prev) => {
-      if (prev.some((r) => r.metric.trim() === preset.metric)) return prev;
-      return [...prev, { id: Date.now() + Math.random(), ...preset, value: String(preset.value) }];
-    });
+    setTargets((prev) => addTargetRow(prev, { ...preset, value: String(preset.value) }));
   };
 
   return (
@@ -332,7 +311,7 @@ export default function PolicySettingsModal({
                   </button>
                 </div>
               ))}
-              <button onClick={() => setTargets((rows) => [...rows, { id: Date.now(), metric: "", operator: ">=", value: "", blocking: true }])}
+              <button onClick={() => setTargets((rows) => addTargetRow(rows))}
                 style={{ display: "flex", alignItems: "center", gap: 4, border: "1px dashed #d1d5db", background: "#fff", color: "#6b7280", fontSize: 11, fontWeight: 600, padding: "5px 10px", borderRadius: 8, cursor: "pointer", marginBottom: 14 }}>
                 <Plus size={12} /> Add target
               </button>

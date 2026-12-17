@@ -1123,10 +1123,18 @@ export default function WorkspacePage({ onOpenSignoff }) {
     if (typeof qor.nvp === "number") nextTargets["qor.nvp"] = { operator: "<=", value: 0, blocking: true };
     if (typeof qor.area === "number") nextTargets["qor.area"] = { operator: "<=", value: qor.area, blocking: true };
     if (typeof timing.holdWns === "number") nextTargets["timing.holdWns"] = { operator: ">=", value: Math.max(timing.holdWns, 0), blocking: true };
+    // Never persist an empty map: a run without QoR metrics must not wipe the
+    // existing gate configuration (workstream F).
+    if (!Object.keys(nextTargets).length) {
+      setNotice("This run has no numeric QoR metrics - existing targets were left unchanged.");
+      return;
+    }
     try {
-      await setTargets({ blockId: selectedBlock.id, stage, targets: nextTargets });
+      const existing = await getTargets(selectedBlock.id, stage);
+      const mergedTargets = { ...((existing && existing.targets) || {}), ...nextTargets };
+      await setTargets({ blockId: selectedBlock.id, stage, targets: mergedTargets });
       setTargets(await getTargets(selectedBlock.id, stage));
-      setNotice("QoR targets updated from this run's metrics.");
+      setNotice("QoR targets updated from this run's metrics (existing targets kept).");
     } catch (e) {
       setError(errMessage(e));
     }
