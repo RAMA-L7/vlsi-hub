@@ -746,8 +746,9 @@ export class FileStore {
           tool: fileTool || artifactParsed.tool || "unknown",
         });
         if (!hasNormalizedData && norm) {
+          const fileStage = input.stage || runPayload.stage || guessStage(fileTool || det.tool || detectedTool || "");
           const res = mergeRun(merged, norm, {
-            source: { sourceType: type, sourceArtifactId: name },
+            source: { sourceType: type, sourceArtifactId: name, stage: fileStage },
           });
           merged = res.run;
         }

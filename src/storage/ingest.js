@@ -28,9 +28,10 @@ function guessStage(tool) {
   return "synthesis";
 }
 
-function mergeBooleanMetrics(merged, parsedMetrics, sourceType, sourceArtifactId) {
+function mergeBooleanMetrics(merged, parsedMetrics, sourceType, sourceArtifactId, stage) {
   if (!parsedMetrics || typeof parsedMetrics !== "object") return;
-  const newLevel = sourceLevel(sourceType);
+  const opts = { stage };
+  const newLevel = sourceLevel(sourceType, opts);
   for (const [ns, vals] of Object.entries(parsedMetrics)) {
     if (!vals || typeof vals !== "object") continue;
     for (const [k, v] of Object.entries(vals)) {
@@ -42,7 +43,7 @@ function mergeBooleanMetrics(merged, parsedMetrics, sourceType, sourceArtifactId
       merged.metrics[ns][k] = v;
       merged.metricSources = merged.metricSources || {};
       merged.metricSources[ns] = merged.metricSources[ns] || {};
-      merged.metricSources[ns][k] = metricSourceMeta(sourceType, sourceArtifactId);
+      merged.metricSources[ns][k] = metricSourceMeta(sourceType, sourceArtifactId, opts);
     }
   }
 }
@@ -130,11 +131,12 @@ export async function ingestRun(input) {
       });
       if (norm) {
         const prevScMetrics = merged.scenarioMetrics;
+        const fileStage = input.stage || guessStage(fileTool || det.tool || tool);
         const res = mergeRun(merged, norm, {
-          source: { sourceType: type, sourceArtifactId: name },
+          source: { sourceType: type, sourceArtifactId: name, stage: fileStage },
         });
         merged = res.run;
-        mergeBooleanMetrics(merged, norm.metrics, type, name);
+        mergeBooleanMetrics(merged, norm.metrics, type, name, fileStage);
         const combinedScMetrics = mergeScenarioMetrics(prevScMetrics, norm.scenarioMetrics);
         if (combinedScMetrics) merged.scenarioMetrics = combinedScMetrics;
       }

@@ -441,12 +441,25 @@ function buildScenarioEntry(sc, scText, scPaths) {
   const setupDerived = deriveTimingStats(setupPaths);
   const holdDerived = deriveTimingStats(holdPaths);
 
-  const wns = rawScMetrics.qor?.wns !== undefined ? rawScMetrics.qor.wns : setupDerived.wns;
-  const tns = rawScMetrics.qor?.tns !== undefined ? rawScMetrics.qor.tns : setupDerived.tns;
-  const nvp = rawScMetrics.qor?.nvp !== undefined ? rawScMetrics.qor.nvp : setupDerived.nvp;
-  const holdWns = rawScMetrics.timing?.holdWns !== undefined ? rawScMetrics.timing.holdWns : holdDerived.wns;
-  const holdTns = rawScMetrics.timing?.holdTns !== undefined ? rawScMetrics.timing.holdTns : holdDerived.tns;
-  const holdNvp = rawScMetrics.timing?.holdNvp !== undefined ? rawScMetrics.timing.holdNvp : holdDerived.nvp;
+  // Per-scenario aggregation: WNS = min slack, TNS = sum of negative slacks,
+  // NVP = violated count. The tool's header line is reconciled by taking the
+  // MORE PESSIMISTIC evidence (min for WNS/TNS, max for NVP): a truncated path
+  // table can never hide a worse header, and a header can never hide worse
+  // paths (the real-run failure where 2 header violations masked 15 paths).
+  const minDefined = (...vals) => {
+    const list = vals.filter((v) => v !== undefined);
+    return list.length ? Math.min(...list) : undefined;
+  };
+  const maxDefined = (...vals) => {
+    const list = vals.filter((v) => v !== undefined);
+    return list.length ? Math.max(...list) : undefined;
+  };
+  const wns = minDefined(setupDerived.wns, rawScMetrics.qor?.wns);
+  const tns = minDefined(setupDerived.tns, rawScMetrics.qor?.tns);
+  const nvp = maxDefined(setupDerived.nvp, rawScMetrics.qor?.nvp);
+  const holdWns = minDefined(holdDerived.wns, rawScMetrics.timing?.holdWns);
+  const holdTns = minDefined(holdDerived.tns, rawScMetrics.timing?.holdTns);
+  const holdNvp = maxDefined(holdDerived.nvp, rawScMetrics.timing?.holdNvp);
   const dynamicPower = rawScMetrics.qor?.dynamicPower;
   const leakagePower = rawScMetrics.qor?.leakagePower;
 
@@ -536,7 +549,23 @@ export function parseTimingContent(content, opts = {}) {
   };
 
   const timing = {};
-  if (scenarios.length > 1 && scenarioMetrics) {
+  const setupPaths = paths.filter((p) => p.pathType !== "hold");
+  const holdPaths = paths.filter((p) => p.pathType === "hold");
+  const setupDerived = deriveTimingStats(setupPaths);
+  const holdDerived = deriveTimingStats(holdPaths);
+  const fallback = {
+    wns: headerStats.wns !== undefined ? headerStats.wns : setupDerived.wns,
+    tns: headerStats.tns !== undefined ? headerStats.tns : setupDerived.tns,
+    nvp: headerStats.nvp !== undefined ? headerStats.nvp : setupDerived.nvp,
+    holdWns: headerStats.holdWns !== undefined ? headerStats.holdWns : holdDerived.wns,
+    holdTns: headerStats.holdTns !== undefined ? headerStats.holdTns : holdDerived.tns,
+    holdNvp: headerStats.holdNvp !== undefined ? headerStats.holdNvp : holdDerived.nvp,
+  };
+
+  if (scenarios.length > 0 && scenarioMetrics) {
+    // Top-level MCMM rollup: WNS is the worst (min) across scenarios, TNS and
+    // NVP sum the per-scenario values, hold metrics mirror that. Fields with
+    // no scenario evidence fall back to header/path stats instead of 0.
     const entries = Object.values(scenarioMetrics);
     const pickMin = (field) => {
       const vals = entries.map((e) => e[field]).filter((v) => v !== undefined);
@@ -546,36 +575,22 @@ export function parseTimingContent(content, opts = {}) {
       const vals = entries.map((e) => e[field]).filter((v) => v !== undefined);
       return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) * 1000) / 1000 : undefined;
     };
-    const wns = pickMin("wns");
-    const tns = pickSum("tns");
-    const nvp = pickSum("nvp");
-    const holdWns = pickMin("holdWns");
-    const holdTns = pickSum("holdTns");
-    const holdNvp = pickSum("holdNvp");
-    if (wns !== undefined) timing.wns = wns;
-    if (tns !== undefined) timing.tns = tns;
-    if (nvp !== undefined) timing.nvp = nvp;
-    if (holdWns !== undefined) timing.holdWns = holdWns;
-    if (holdTns !== undefined) timing.holdTns = holdTns;
-    if (holdNvp !== undefined) timing.holdNvp = holdNvp;
+    const picked = {
+      wns: pickMin("wns"),
+      tns: pickSum("tns"),
+      nvp: pickSum("nvp"),
+      holdWns: pickMin("holdWns"),
+      holdTns: pickSum("holdTns"),
+      holdNvp: pickSum("holdNvp"),
+    };
+    for (const [k, v] of Object.entries(picked)) {
+      const value = v !== undefined ? v : fallback[k];
+      if (value !== undefined) timing[k] = value;
+    }
   } else {
-    const setupPaths = paths.filter((p) => p.pathType !== "hold");
-    const holdPaths = paths.filter((p) => p.pathType === "hold");
-    const setupDerived = deriveTimingStats(setupPaths);
-    const holdDerived = deriveTimingStats(holdPaths);
-    if (headerStats.wns !== undefined) timing.wns = headerStats.wns;
-    else if (setupDerived.wns !== undefined) timing.wns = setupDerived.wns;
-    if (headerStats.tns !== undefined) timing.tns = headerStats.tns;
-    else if (setupDerived.tns !== undefined) timing.tns = setupDerived.tns;
-    if (headerStats.nvp !== undefined) timing.nvp = headerStats.nvp;
-    else if (setupDerived.nvp !== undefined) timing.nvp = setupDerived.nvp;
-
-    if (headerStats.holdWns !== undefined) timing.holdWns = headerStats.holdWns;
-    else if (holdDerived.wns !== undefined) timing.holdWns = holdDerived.wns;
-    if (headerStats.holdTns !== undefined) timing.holdTns = headerStats.holdTns;
-    else if (holdDerived.tns !== undefined) timing.holdTns = holdDerived.tns;
-    if (headerStats.holdNvp !== undefined) timing.holdNvp = headerStats.holdNvp;
-    else if (holdDerived.nvp !== undefined) timing.holdNvp = holdDerived.nvp;
+    for (const [k, v] of Object.entries(fallback)) {
+      if (v !== undefined) timing[k] = v;
+    }
   }
 
   if (hdrMetrics.timing) {

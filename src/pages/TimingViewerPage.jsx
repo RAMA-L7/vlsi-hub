@@ -138,13 +138,17 @@ export default function TimingViewerPage({
     () => (t?.clock_domains || []).map((cd) => ({
       name: cd.name,
       wns: cd.wns != null ? parseFloat(cd.wns.toFixed(3)) : 0,
+      period: cd.period ?? null,
       fill: cd.wns != null && cd.wns < 0 ? C.error.mid : C.note.mid,
     })),
     [t]
   );
 
+  const scenarioStats = t?.scenario_metrics || [];
+  const hasScenarioColumn = useMemo(() => (t?.paths || []).some((p) => p.scenario), [t]);
+
   const exportTimingCSV = () => {
-    const hdr = ["Path ID", "Startpoint", "Endpoint", "Clock", "Slack (ns)", "Type", "Status"];
+    const hdr = ["Path ID", "Startpoint", "Endpoint", "Clock", "Slack (ns)", "Type", "Status", "Scenario"];
     const rows = paths.map((p) => [
       p.path_id,
       p.startpoint,
@@ -153,6 +157,7 @@ export default function TimingViewerPage({
       p.slack.toFixed(4),
       p.path_type,
       p.violated ? "VIOLATED" : "MET",
+      p.scenario || "",
     ]);
     const csv = [hdr, ...rows].map((r) => r.join(",")).join("\n");
     const a = document.createElement("a");
@@ -188,7 +193,13 @@ export default function TimingViewerPage({
           isPreview
             ? `Demo Lab preview: ${t?.filename || "timing.rpt"}`
             : t
-              ? `${activeRun?.id || t.run_id} · ${t.filename} · ${TOOL_LABEL[t.tool] || t.tool}`
+              ? [
+                  `${activeRun?.displayId || t.display_id || activeRun?.id || t.run_id}`,
+                  t.filename,
+                  TOOL_LABEL[t.tool] || t.tool,
+                  t.clock_period != null ? `clock period ${t.clock_period} ns${t.clock_period_domain ? ` (${t.clock_period_domain})` : ""}` : null,
+                  t.elapsed ? `elapsed ${t.elapsed}` : null,
+                ].filter(Boolean).join(" · ")
               : "Upload a timing report (.rpt, .txt, .log, .gz) below"
         }
         actions={
@@ -267,6 +278,38 @@ export default function TimingViewerPage({
             ))}
           </div>
 
+          {scenarioStats.length > 0 && (
+            <Card style={{ marginBottom: 14, padding: 0, overflow: "hidden" }}>
+              <div style={{ padding: "10px 14px" }}>
+                <SectionTitle>Per-scenario timing - WNS is the minimum, TNS and NVP roll up</SectionTitle>
+              </div>
+              <div className="vlsi-table-scroll">
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+                  <thead style={{ background: "var(--bg-table-head)" }}>
+                    <tr>
+                      {["Scenario", "WNS (ns)", "TNS (ns)", "NVP", "Hold WNS", "Hold TNS", "Hold NVP"].map((h) => (
+                        <th key={h} style={{ textAlign: "left", padding: "6px 12px", fontSize: 9, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 0.4 }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scenarioStats.map((s) => (
+                      <tr key={s.name} style={{ borderTop: "1px solid var(--border-row)" }}>
+                        <td style={{ padding: "6px 12px", fontFamily: "monospace", color: "#7F77DD" }}>{s.name}</td>
+                        <td style={{ padding: "6px 12px", fontWeight: 700, color: s.wns != null && s.wns < 0 ? C.error.mid : C.note.mid }}>{s.wns != null ? s.wns.toFixed(3) : "-"}</td>
+                        <td style={{ padding: "6px 12px", color: s.tns != null && s.tns < 0 ? C.warning.mid : "var(--text-secondary)" }}>{s.tns != null ? s.tns.toFixed(3) : "-"}</td>
+                        <td style={{ padding: "6px 12px" }}>{s.nvp != null ? s.nvp : "-"}</td>
+                        <td style={{ padding: "6px 12px" }}>{s.holdWns != null ? s.holdWns.toFixed(3) : "-"}</td>
+                        <td style={{ padding: "6px 12px" }}>{s.holdTns != null ? s.holdTns.toFixed(3) : "-"}</td>
+                        <td style={{ padding: "6px 12px" }}>{s.holdNvp != null ? s.holdNvp : "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
           {histData.length > 0 && (
             <Card style={{ marginBottom: 14 }}>
               <SectionTitle>Slack distribution - path count per bucket (ns)</SectionTitle>
@@ -299,7 +342,7 @@ export default function TimingViewerPage({
                 <BarChart data={domainChartData} barSize={44}>
                   <XAxis dataKey="name" tick={{ fontSize: 11, fontFamily: "monospace" }} />
                   <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip formatter={(v) => [`${parseFloat(v).toFixed(3)} ns`, "WNS"]} />
+                  <Tooltip formatter={(v, _n, item) => [`${parseFloat(v).toFixed(3)} ns${item?.payload?.period != null ? ` (period ${item.payload.period} ns)` : ""}`, "WNS"]} />
                   <Bar dataKey="wns" radius={[4, 4, 0, 0]}>
                     {domainChartData.map((d, i) => <Cell key={i} fill={d.fill} />)}
                   </Bar>
@@ -359,7 +402,7 @@ export default function TimingViewerPage({
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, tableLayout: "fixed", minWidth: 620 }}>
                   <thead style={{ position: "sticky", top: 0, background: "var(--bg-table-head)", zIndex: 1 }}>
                     <tr>
-                      {[["#", "48px"], ["Startpoint", "25%"], ["Endpoint", "25%"], ["Clock", "15%"], ["Slack", "12%"], ["Status", "14%"]].map(([h, w]) => (
+                      {[["#", "48px"], ["Startpoint", "22%"], ["Endpoint", "22%"], ["Clock", "13%"], ...(hasScenarioColumn ? [["Scenario", "12%"]] : []), ["Slack", "10%"], ["Status", "12%"]].map(([h, w]) => (
                         <th
                           key={h}
                           style={{
@@ -387,6 +430,9 @@ export default function TimingViewerPage({
                         <td style={{ padding: "8px 10px", fontFamily: "monospace", fontSize: 10, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.startpoint}</td>
                         <td style={{ padding: "8px 10px", fontFamily: "monospace", fontSize: 10, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.endpoint}</td>
                         <td style={{ padding: "8px 10px", fontFamily: "monospace", fontSize: 10, color: "#7F77DD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.clock || "-"}</td>
+                        {hasScenarioColumn && (
+                          <td style={{ padding: "8px 10px", fontFamily: "monospace", fontSize: 10, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.scenario || "-"}</td>
+                        )}
                         <td style={{ padding: "8px 10px", fontWeight: 700, fontSize: 11, color: p.slack < 0 ? C.error.mid : C.note.mid }}>{p.slack.toFixed(3)}</td>
                         <td style={{ padding: "8px 10px" }}><Badge sev={p.violated ? "error" : "note"} label={p.violated ? "VIOLATED" : "MET"} /></td>
                       </tr>
@@ -420,6 +466,7 @@ export default function TimingViewerPage({
                   ["Startpoint", selectedPath.startpoint],
                   ["Endpoint", selectedPath.endpoint],
                   ["Clock", selectedPath.clock || "-"],
+                  ["Scenario", selectedPath.scenario || "-"],
                   ["Path type", selectedPath.path_type],
                   ["Slack", `${selectedPath.slack.toFixed(4)} ns`],
                   ["Status", selectedPath.violated ? "VIOLATED" : "MET"],

@@ -120,15 +120,23 @@ export function issueStableKey(issue) {
 
 /**
  * TimingPath.stableKey (run-model §8).
- * "startpoint|endpoint|clock" - the logical path, not the textual report.
- * Uppercased so casing differences between tools/report revisions do not
- * fragment a tracked path.
+ * "startpoint|endpoint|clock" plus the scenario/corner when the report names
+ * one - the logical path, not the textual report. Uppercased so casing
+ * differences between tools/report revisions do not fragment a tracked path.
+ * Single-corner data (no scenario) keeps the original three-part key, so
+ * existing identities remain backward compatible.
  */
 export function timingPathStableKey(path) {
   const start = String(path.startpoint || "").toUpperCase();
   const end = String(path.endpoint || "").toUpperCase();
   const clk = String(path.clock || "").toUpperCase();
-  return `${start}|${end}|${clk}`;
+  const base = `${start}|${end}|${clk}`;
+  const sc = path.scenario ? scenarioKey({ name: path.scenario }) : "";
+  // setup is the historical default, so only a non-setup path type extends
+  // the key. Legacy setup paths therefore keep their exact old identity.
+  const pt = String(path.pathType || "").toLowerCase();
+  const typeSuffix = pt && pt !== "setup" ? `|${pt.toUpperCase()}` : "";
+  return `${base}${sc ? `|${sc}` : ""}${typeSuffix}`;
 }
 
 /**

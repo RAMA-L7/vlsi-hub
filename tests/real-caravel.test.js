@@ -273,7 +273,10 @@ test("caravel: full ingestRun for caravel_user_project (user_proj_example + user
   const exRun = await loadRun(exIngest.run.id);
   const exArts = await listArtifactsByRun(exRun.id);
   assert.equal(exArts.length, exFiles.length);
-  assert.equal(exRun.metrics.qor.wns, 7.79);
+  // The final OpenLane metrics.csv is the end-of-flow authority (workstream B):
+  // its WNS is 0.0 (worst NEGATIVE slack, no violating paths). The reported
+  // worst slack 7.79 stays preserved in scenarioMetrics below.
+  assert.equal(exRun.metrics.qor.wns, 0);
   assert.equal(exRun.metrics.qor.tns, 0);
   assert.equal(exRun.metrics.qor.nvp, 0);
   assert.equal(exRun.metrics.timing.holdWns, 0.5);
@@ -306,7 +309,9 @@ test("caravel: full ingestRun for caravel_user_project (user_proj_example + user
   const wrapRun = await loadRun(wrapIngest.run.id);
   const wrapArts = await listArtifactsByRun(wrapRun.id);
   assert.equal(wrapArts.length, wrapFiles.length);
-  assert.equal(wrapRun.metrics.qor.wns, 7.16);
+  // Same rule for the wrapper: final metrics.csv WNS wins, worst slack stays
+  // in scenarioMetrics (7.16).
+  assert.equal(wrapRun.metrics.qor.wns, 0);
   assert.equal(wrapRun.metrics.qor.tns, 0);
   assert.equal(wrapRun.metrics.qor.nvp, 0);
   assert.equal(wrapRun.metrics.timing.holdWns, 0.1);

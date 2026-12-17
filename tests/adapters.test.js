@@ -665,6 +665,7 @@ test("parseTimingContent: MCMM report preserves scenarioMetrics and tags paths w
   assert.equal(r.paths[1].pathType, "hold");
 
   const ss = r.scenarioMetrics["func_ss_0p72V_125C"];
+  // Path aggregation reconciled with the header: never lose the worse value.
   assert.equal(ss.wns, -0.321);
   assert.equal(ss.tns, -1.432);
   assert.equal(ss.nvp, 3);

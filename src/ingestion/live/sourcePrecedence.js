@@ -6,6 +6,11 @@
 // the value already established by a higher-quality source. Precedence is
 // explicit and based on the adapter/report contracts (src/adapters), never on
 // arbitrary artifact ordering or "file got bigger" heuristics.
+//
+// Stage-aware promotion: a final-stage structured summary (OpenLane
+// metrics.csv at signoff, or an artifact explicitly marked final) is the
+// authoritative end-of-flow numbers and may correct earlier-stage reports.
+// That is the only case where `metrics` outranks `qor_rpt`.
 
 export const SOURCE_PRECEDENCE = {
   // Dedicated signoff report (Calibre/Pegasus/Voltus/RedHawk) - golden signoff authority.
@@ -30,24 +35,81 @@ export const SOURCE_KINDS = {
   timing_rpt: "timing-report",
   physical_rpt: "physical-report",
   metrics: "structured-output",
+  final_summary: "final-summary",
   log: "log-derived",
   unknown: "unspecified",
 };
 
-export function sourceLevel(type) {
+/** Stages whose structured summary is a final, end-of-flow authority. */
+export const FINAL_SUMMARY_STAGES = new Set(["signoff"]);
+
+function isFinalSummary(type, opts = {}) {
+  if (type === "final_summary") return true;
+  return type === "metrics" && (opts.final === true || FINAL_SUMMARY_STAGES.has(String(opts.stage || "")));
+}
+
+export function sourceLevel(type, opts = {}) {
+  if (isFinalSummary(type, opts)) return SOURCE_PRECEDENCE.signoff_rpt + 1;
   return SOURCE_PRECEDENCE[type] ?? SOURCE_PRECEDENCE.unknown;
 }
 
-export function sourceKind(type) {
+export function sourceKind(type, opts = {}) {
+  if (isFinalSummary(type, opts)) return SOURCE_KINDS.final_summary;
   return SOURCE_KINDS[type] ?? SOURCE_KINDS.unknown;
 }
 
 /** Newest source meta for a metric accepted from the given artifact. */
-export function metricSourceMeta(sourceType, sourceArtifactId = null) {
+export function metricSourceMeta(sourceType, sourceArtifactId = null, opts = {}) {
   return {
     sourceType: sourceType || "unknown",
-    sourceKind: sourceKind(sourceType),
-    sourceLevel: sourceLevel(sourceType),
+    sourceKind: sourceKind(sourceType, opts),
+    sourceLevel: sourceLevel(sourceType, opts),
     sourceArtifactId: sourceArtifactId || null,
+    ...(opts.stage ? { sourceStage: String(opts.stage) } : {}),
   };
+}
+
+/**
+ * Timing metrics backed by a path table are stronger evidence than a summary
+ * CSV written in the same stage. A final summary may still correct a QoR
+ * report, and may correct timing from an EARLIER stage, but it never replaces
+ * same-stage path-derived WNS/TNS/NVP.
+ */
+export const PATH_DERIVED_TIMING_KEYS = new Set([
+  "qor.wns", "qor.tns", "qor.nvp",
+  "timing.holdWns", "timing.holdTns", "timing.holdNvp",
+]);
+
+export function isFinalSummarySource(source = {}) {
+  return sourceLevel(source.sourceType, source) > SOURCE_PRECEDENCE.signoff_rpt;
+}
+
+function sameStage(a, b) {
+  const prevStage = a ? String(a) : null;
+  const nextStage = b ? String(b) : null;
+  return !prevStage || !nextStage || prevStage === nextStage;
+}
+
+function isFinalSummaryMeta(meta) {
+  return !!meta && typeof meta.sourceLevel === "number" && meta.sourceLevel > SOURCE_PRECEDENCE.signoff_rpt;
+}
+
+export function finalSummaryIsBlockedByPathEvidence(prevMeta, source, metricKey) {
+  if (!prevMeta || !isFinalSummarySource(source)) return false;
+  if (prevMeta.sourceKind !== SOURCE_KINDS.timing_rpt) return false;
+  if (!PATH_DERIVED_TIMING_KEYS.has(metricKey)) return false;
+  // Same stage (or unknown stage on one side): keep the path evidence.
+  return sameStage(prevMeta.sourceStage, source.stage);
+}
+
+/**
+ * The symmetric case: a timing report parsed after a final summary (file order
+ * is arbitrary) may reclaim a timing metric from that summary in the same
+ * stage. Path-level evidence always wins over a same-stage summary.
+ */
+export function pathEvidenceOverridesFinalSummary(prevMeta, source, metricKey) {
+  if (!source || source.sourceType !== "timing_rpt") return false;
+  if (!isFinalSummaryMeta(prevMeta)) return false;
+  if (!PATH_DERIVED_TIMING_KEYS.has(metricKey)) return false;
+  return sameStage(prevMeta.sourceStage, source.stage);
 }

@@ -455,6 +455,7 @@ export function runToUiTiming(run) {
     slack: p.slack,
     path_type: p.pathType || p.path_type || "setup",
     violated: !!p.violated,
+    scenario: p.scenario || null,
     logicDelay: p.logicDelay,
     netDelay: p.netDelay,
   }));
@@ -467,12 +468,25 @@ export function runToUiTiming(run) {
     nvp: cd.nvp ?? 0,
   }));
 
+  // Per-scenario rollup (never fabricated: only scenarios present on the run).
+  const scenario_metrics = Object.entries(run.scenarioMetrics || {}).map(([name, e]) => ({
+    name,
+    wns: e && e.wns !== undefined ? e.wns : null,
+    tns: e && e.tns !== undefined ? e.tns : null,
+    nvp: e && e.nvp !== undefined ? e.nvp : null,
+    holdWns: e && e.holdWns !== undefined ? e.holdWns : null,
+    holdTns: e && e.holdTns !== undefined ? e.holdTns : null,
+    holdNvp: e && e.holdNvp !== undefined ? e.holdNvp : null,
+  }));
+
   const wns = timing.wns ?? qor.wns ?? null;
   const tns = timing.tns ?? qor.tns ?? null;
   const nvp = timing.nvp ?? qor.nvp ?? paths.filter((p) => p.violated).length;
+  const clockPeriod = clock_domains.find((cd) => typeof cd.period === "number");
 
   return {
     run_id: run.id,
+    display_id: run.displayId || run.id,
     filename: run.filename || `${run.id}.rpt`,
     tool: run.tool || "unknown",
     wns,
@@ -480,5 +494,9 @@ export function runToUiTiming(run) {
     nvp,
     paths,
     clock_domains,
+    scenario_metrics,
+    clock_period: clockPeriod ? clockPeriod.period : null,
+    clock_period_domain: clockPeriod ? clockPeriod.name : null,
+    elapsed: formatDurationSec(run.durationSec),
   };
 }

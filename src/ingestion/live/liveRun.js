@@ -9,7 +9,12 @@
 // later lower-precedence source cannot overwrite an authoritative value
 // (docs/regression-gates.md §8).
 
-import { metricSourceMeta, sourceLevel } from "./sourcePrecedence.js";
+import {
+  metricSourceMeta,
+  sourceLevel,
+  finalSummaryIsBlockedByPathEvidence,
+  pathEvidenceOverridesFinalSummary,
+} from "./sourcePrecedence.js";
 
 /**
  * Merge issues by stableKey. Existing records keep their id and position;
@@ -75,7 +80,7 @@ function mergePaths(existing, parsed, changed) {
 function mergeMetrics(existing, parsed, changed, source, existingSources) {
   const out = { ...existing };
   const outSources = { ...(existingSources || {}) };
-  const newLevel = source ? sourceLevel(source.sourceType) : Number.MAX_SAFE_INTEGER;
+  const newLevel = source ? sourceLevel(source.sourceType, source) : Number.MAX_SAFE_INTEGER;
   for (const [ns, values] of Object.entries(parsed)) {
     if (!values || typeof values !== "object") continue;
     const prev = out[ns] || {};
@@ -85,11 +90,14 @@ function mergeMetrics(existing, parsed, changed, source, existingSources) {
     for (const [k, v] of Object.entries(values)) {
       if (typeof v !== "number" || Number.isNaN(v)) continue;
       const prevMeta = prevSources[k];
-      if (prevMeta && newLevel < prevMeta.sourceLevel) continue;
+      const metricKey = `${ns}.${k}`;
+      const reclaim = pathEvidenceOverridesFinalSummary(prevMeta, source || {}, metricKey);
+      if (prevMeta && newLevel < prevMeta.sourceLevel && !reclaim) continue;
+      if (finalSummaryIsBlockedByPathEvidence(prevMeta, source || {}, metricKey)) continue;
       if (prev[k] !== v) changed.metrics.push(`${ns}.${k}`);
       next[k] = v;
       nextSources[k] = source
-        ? metricSourceMeta(source.sourceType, source.sourceArtifactId || null)
+        ? metricSourceMeta(source.sourceType, source.sourceArtifactId || null, source)
         : { sourceType: "unknown", sourceKind: "unspecified", sourceLevel: newLevel, sourceArtifactId: null };
     }
     out[ns] = next;
@@ -137,9 +145,26 @@ export function mergeRun(run, parse, opts) {
   const clockDomains = mergeClockDomains(run.clockDomains || [], parse.clockDomains || []);
   let scenarioMetrics = run.scenarioMetrics;
   if (parse.scenarioMetrics && typeof parse.scenarioMetrics === "object") {
+    // Merge inside each scenario, never replace the whole entry: a second
+    // artifact for the same corner contributes its metrics and must not wipe
+    // the ones already recorded (workstream B).
     scenarioMetrics = { ...(run.scenarioMetrics || {}) };
+    const scalarFields = ["wns", "tns", "nvp", "holdWns", "holdTns", "holdNvp", "dynamicPower", "leakagePower"];
     for (const [k, v] of Object.entries(parse.scenarioMetrics)) {
-      scenarioMetrics[k] = scenarioMetrics[k] ? { ...scenarioMetrics[k], ...v } : { ...v };
+      const prev = scenarioMetrics[k];
+      if (!prev) {
+        scenarioMetrics[k] = { ...v };
+        continue;
+      }
+      const mergedMetrics = { ...(prev.metrics || {}) };
+      for (const [ns, vals] of Object.entries(v.metrics || {})) {
+        mergedMetrics[ns] = { ...(mergedMetrics[ns] || {}), ...vals };
+      }
+      const next = { ...prev, ...v, metrics: mergedMetrics };
+      for (const f of scalarFields) {
+        if (v[f] === undefined && prev[f] !== undefined) next[f] = prev[f];
+      }
+      scenarioMetrics[k] = next;
     }
   }
   return {

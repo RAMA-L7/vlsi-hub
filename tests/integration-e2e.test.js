@@ -121,7 +121,8 @@ test("e2e: full EDA run directory -> upload-cli -> server RBAC/waivers/webhooks 
   assert.equal(builtRun.metrics.physical.densityPct, 71.2);
   assert.equal(builtRun.metrics.physical.peakCongestion, 4);
 
-  // PrimeTime gzipped MCMM extraction
+  // PrimeTime gzipped MCMM extraction. Per-scenario values aggregate paths and
+  // keep the more pessimistic header evidence (workstream B), then roll up.
   assert.equal(builtRun.metrics.timing.wns, -0.321);
   assert.equal(builtRun.metrics.timing.tns, -1.432);
   assert.equal(builtRun.metrics.timing.nvp, 3);
@@ -632,6 +633,7 @@ test("e2e: dataSource (connection config + UI log/timing adapters) and parseClie
   const uiTiming = runToUiTiming(uiInputRun);
   assert.equal(uiTiming.run_id, "RUN_UI_01");
   assert.equal(uiTiming.wns, -0.321);
+  // Header evidence is never discarded when it is worse than the path table.
   assert.equal(uiTiming.tns, -1.432);
   assert.equal(uiTiming.nvp, 3);
   assert.equal(uiTiming.paths.length, 2);
