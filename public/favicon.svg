@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VLSI Hub">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#0f172a"/>
+  <rect x="18" y="18" width="28" height="28" rx="4" fill="none" stroke="#85B7EB" stroke-width="3"/>
+  <rect x="26" y="26" width="12" height="12" rx="2" fill="#378ADD"/>
+  <g stroke="#85B7EB" stroke-width="3" stroke-linecap="round">
+    <path d="M24 18V10M32 18V10M40 18V10M24 54V46M32 54V46M40 54V46M18 24H10M18 32H10M18 40H10M54 24H46M54 32H46M54 40H46"/>
+  </g>
+</svg>

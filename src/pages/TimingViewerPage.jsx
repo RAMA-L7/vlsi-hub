@@ -194,8 +194,8 @@ export default function TimingViewerPage({
             ? `Demo Lab preview: ${t?.filename || "timing.rpt"}`
             : t
               ? [
-                  `${activeRun?.displayId || t.display_id || activeRun?.id || t.run_id}`,
-                  t.filename,
+                  `${t.display_name || activeRun?.displayId || t.display_id || activeRun?.id || t.run_id}`,
+                  `source ${t.filename}`,
                   TOOL_LABEL[t.tool] || t.tool,
                   t.clock_period != null ? `clock period ${t.clock_period} ns${t.clock_period_domain ? ` (${t.clock_period_domain})` : ""}` : null,
                   t.elapsed ? `elapsed ${t.elapsed}` : null,

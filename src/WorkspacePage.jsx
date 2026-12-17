@@ -17,7 +17,7 @@ import {
   setTargets, getTargets, setGateConfig, listArtifactsByRun, loadArtifactBytes,
   deleteRun, updateRunTags,
   listWaivers, createWaiver, revokeWaiver,
-  clearWorkspaceData, subscribeConnection,
+  clearWorkspaceData, subscribeConnection, runDisplayName, formatDurationSec,
 } from "./storage/dataSource.js";
 import { StorageError } from "./storage/index.js";
 import { HierarchyBadge } from "./components/ui.jsx";
@@ -506,6 +506,7 @@ function RunDetail({
   onViewArtifact,
   onSaveTags,
   onOpenSignoff,
+  context = {},
 }) {
   const qor = run.metrics?.qor || {};
   const timing = run.metrics?.timing || {};
@@ -515,9 +516,12 @@ function RunDetail({
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
       <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
-        <span style={{ fontSize:15, fontWeight:700, color:"var(--text-primary)", fontFamily:"monospace" }}>{run.id}</span>
+        <span style={{ fontSize:15, fontWeight:700, color:"var(--text-primary)", fontFamily:"monospace" }}>{runDisplayName(run, context)}</span>
         <span style={{ fontSize:10, color:"var(--text-muted)" }}>{STAGE_LABEL[run.stage]||run.stage} · {TOOL_LABEL[run.tool]||run.tool}{run.toolVersion?` v${run.toolVersion}`:""}</span>
         <span style={{ fontSize:10, color:"var(--text-faint)" }}>{fmtTime(run.startedAt||run.createdAt)}</span>
+        {run.durationSec !== undefined && (
+          <span style={{ fontSize:10, color:"var(--text-faint)" }}>elapsed {formatDurationSec(run.durationSec)}</span>
+        )}
         {isBaseline && <span style={{ fontSize:9, background:C.info.bg, color:C.info.fg, padding:"1px 8px", borderRadius:10, border:`1px solid ${C.info.border}`, fontWeight:700 }}>BASELINE</span>}
       </div>
 
@@ -1446,6 +1450,7 @@ export default function WorkspacePage({ onOpenSignoff }) {
           {runDetail
             ? <RunDetail blockId={selectedBlock.id} stage={runDetail.stage || "synthesis"} run={runDetail} baselineRun={baselineRun} targets={targets}
                 waivers={waivers} actor={actor}
+                context={{ projectName: selectedProject?.name, designName: selectedDesign?.name, blockName: selectedBlock?.name }}
                 onSetBaseline={handlePromoteBaseline} onSetTargets={handleSetTargets}
                 onSaveGateConfig={handleSaveGateConfig}
                 onCreateWaiver={(prefill) => openWaiveModal(prefill)}

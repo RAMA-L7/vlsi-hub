@@ -12,7 +12,7 @@ import {
 
 import {
   listProjects, listDesignsByProject, listBlocksByDesign, listRunsByBlock,
-  loadRun, orderRuns, listWaivers, getBaseline, getGateConfig, subscribeConnection,
+  loadRun, orderRuns, listWaivers, getBaseline, getGateConfig, subscribeConnection, baselineCandidates,
 } from "./storage/dataSource.js";
 import {
   evaluateReadiness, compareReadiness, TRANSITION, coverageForAll,
@@ -821,7 +821,7 @@ export default function SignoffCockpitPage({ initialContext = null }) {
               <GitCompare size={13} color="#7F77DD"/>
               <span style={{ fontSize:11, fontWeight:700, color:"#374151" }}>Compare with an earlier run (same evidence configuration)</span>
             </div>
-            <RunPicker label="Baseline run" value={sel.baseline} runs={runs} onChange={onCompare} allowNone/>
+            <RunPicker label="Baseline run" value={sel.baseline} runs={baselineCandidates(runs, sel.run)} onChange={onCompare} allowNone/>
             {tCounts && (
               <div style={{ display:"flex", gap:14, marginTop:10, fontSize:11, color:"#6b7280", flexWrap:"wrap" }}>
                 <span>{tCounts.regressed} regressed</span>

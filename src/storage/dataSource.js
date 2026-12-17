@@ -191,6 +191,14 @@ export function orderRuns(runs) {
   return localStore.orderRuns(runs || []);
 }
 
+export function runDisplayName(run, context = {}) {
+  return localStore.runDisplayName(run, context);
+}
+
+export function baselineCandidates(runs, currentRunId) {
+  return localStore.baselineCandidates(runs, currentRunId);
+}
+
 export async function listRunsByBlock(blockId) {
   if (isRemoteMode()) return getRemoteClient().listRuns({ blockId });
   return localStore.listRunsByBlock(blockId);
@@ -454,7 +462,7 @@ export async function parseAndIngestFiles({
 
 // Canonical Run -> UI view adapters (never fabricate missing values)
 
-function formatDurationSec(sec) {
+export function formatDurationSec(sec) {
   if (typeof sec !== "number" || Number.isNaN(sec)) return undefined;
   const s = Math.max(0, Math.round(sec));
   const hh = String(Math.floor(s / 3600)).padStart(2, "0");
@@ -505,6 +513,8 @@ export function runToUiLog(run) {
 
   return {
     run_id: run.id,
+    display_id: run.displayId || run.id,
+    display_name: localStore.runDisplayName(run),
     filename: run.filename || `${run.id}.log`,
     tool: run.tool || "unknown",
     stage: run.stage,
@@ -565,6 +575,7 @@ export function runToUiTiming(run) {
   return {
     run_id: run.id,
     display_id: run.displayId || run.id,
+    display_name: localStore.runDisplayName(run),
     filename: run.filename || `${run.id}.rpt`,
     tool: run.tool || "unknown",
     wns,

@@ -91,7 +91,7 @@ export default function FixesAdvisorPage({
           isPreview
             ? `Demo Lab preview: ${data?.filename || "log"}`
             : data
-              ? `${activeRun?.id || data.run_id} · ${data.filename} (${TOOL_LABEL[data.tool] || data.tool}) · ${fixes.length} fixable issue group${fixes.length !== 1 ? "s" : ""}`
+              ? `${data.display_name || activeRun?.displayId || data.run_id} · source ${data.filename} (${TOOL_LABEL[data.tool] || data.tool}) · ${fixes.length} fixable issue group${fixes.length !== 1 ? "s" : ""}`
               : "Select or upload a run to inspect actionable EDA fix suggestions"
         }
         actions={

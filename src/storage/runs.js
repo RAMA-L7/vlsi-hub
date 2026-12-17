@@ -301,3 +301,27 @@ export function runDisplayId(run) {
   if (!run) return null;
   return run.displayId || parseRunStorageId(run.id).displayId || run.id;
 }
+
+/**
+ * Runs that may serve as a comparison baseline: everything except the run
+ * currently being inspected (it can never be its own baseline).
+ */
+export function baselineCandidates(runs, currentRunId) {
+  return (Array.isArray(runs) ? runs : []).filter((r) => r && r.id !== currentRunId);
+}
+
+/**
+ * Run display name built from project/design/block/stage + run id - never from
+ * the first artifact filename (e.g. cmds.log). Context names are optional: a
+ * caller that only has ids still gets a stable, readable label.
+ */
+export function runDisplayName(run, context = {}) {
+  if (!run) return "unknown";
+  const hierarchy = [context.projectName, context.designName, context.blockName].filter(Boolean);
+  const stage = run.stage ? String(run.stage) : null;
+  const id = runDisplayId(run);
+  const tool = run.tool && run.tool !== "unknown" ? String(run.tool) : null;
+  return [hierarchy.length ? hierarchy.join(" / ") : null, stage, id, tool]
+    .filter(Boolean)
+    .join(" - ");
+}

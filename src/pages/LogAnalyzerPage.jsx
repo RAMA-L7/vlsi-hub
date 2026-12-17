@@ -133,7 +133,7 @@ export default function LogAnalyzerPage({
           isPreview
             ? `Demo Lab preview: ${data?.filename || "log"}`
             : data
-              ? `${activeRun?.id || data.run_id} · ${data.filename} · ${TOOL_LABEL[data.tool] || data.tool}${data.stats?.elapsed ? ` · ${data.stats.elapsed}` : ""}`
+              ? `${data.display_name || activeRun?.displayId || data.run_id} · source ${data.filename} · ${TOOL_LABEL[data.tool] || data.tool}${data.stats?.elapsed ? ` · ${data.stats.elapsed}` : ""}`
               : "Upload a log or report file below to parse and persist into Run Store"
         }
         actions={

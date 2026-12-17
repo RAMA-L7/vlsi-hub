@@ -409,7 +409,7 @@ export function RunContextBar({
             {runs.length === 0 && <option value="">No persisted runs</option>}
             {[...runs].reverse().map((r) => (
               <option key={r.id} value={r.id}>
-                {r.id} - {r.filename || r.stage || "run"} ({TOOL_LABEL[r.tool] || r.tool || "unknown"})
+                {r.displayId || r.id} - {r.stage || "run"} ({TOOL_LABEL[r.tool] || r.tool || "unknown"})
               </option>
             ))}
           </select>

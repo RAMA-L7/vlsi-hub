@@ -22,7 +22,7 @@ export {
 export {
   persistRun, persistRuns, getRunRecord, loadRun, deleteRun,
   listRunsByProject, listRunsByDesign, listRunsByBlock, listRunsByBlockStage,
-  orderRuns, nextRunSequence, runDisplayId, updateRunStatus, updateRunGateStatus, updateRunTags, RUN_STATUSES,
+  orderRuns, nextRunSequence, runDisplayId, runDisplayName, baselineCandidates, updateRunStatus, updateRunGateStatus, updateRunTags, RUN_STATUSES,
 } from "./runs.js";
 export {
   persistArtifact, getArtifact, updateArtifactContent, listArtifactsByRun, loadArtifactBytes, deleteArtifact,
