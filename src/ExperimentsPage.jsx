@@ -12,8 +12,9 @@ import {
   createExperiment, listExperimentsByBlock,
   addExperimentRuns, removeExperimentRun,
   setExperimentBaseline, setExperimentStatus, setExperimentObjective,
-  deleteExperiment, loadExperimentRuns, EXPERIMENT_STATUSES,
-} from "./storage/index.js";
+  deleteExperiment, loadExperimentRuns, subscribeConnection,
+} from "./storage/dataSource.js";
+import { EXPERIMENT_STATUSES } from "./storage/index.js";
 import {
   analyzeExperiments, DEFAULT_METRICS,
 } from "./analysis/experiments/index.js";
@@ -650,6 +651,8 @@ function ExperimentCard({ experiment, blockRuns, actions, analysis, busy }) {
 // -- Main page ----------------------------------------------------------------
 
 export default function ExperimentsPage() {
+  const [dataSourceEpoch, setDataSourceEpoch] = useState(0);
+  useEffect(() => subscribeConnection(() => setDataSourceEpoch((n) => n + 1)), []);
   const [projects, setProjects] = useState([]);
   const [designs, setDesigns] = useState([]);
   const [blocks, setBlocks] = useState([]);
@@ -667,12 +670,12 @@ export default function ExperimentsPage() {
 
   useEffect(() => {
     listProjects().then(setProjects).catch((e) => setError(String((e && e.message) || e)));
-  }, []);
+  }, [dataSourceEpoch]);
 
   useEffect(() => {
     if (!projectId) { setDesigns([]); setDesignId(""); return; }
     listDesignsByProject(projectId).then(setDesigns).catch((e) => setError(String((e && e.message) || e)));
-  }, [projectId]);
+  }, [projectId, dataSourceEpoch]);
 
   useEffect(() => {
     if (!designId) { setBlocks([]); setBlockId(""); return; }
@@ -685,7 +688,7 @@ export default function ExperimentsPage() {
         setBlocks(sorted);
       })
       .catch((e) => setError(String((e && e.message) || e)));
-  }, [designId]);
+  }, [designId, dataSourceEpoch]);
 
   useEffect(() => {
     if (!blockId) { setRuns([]); setBaselineRun(null); return; }
@@ -694,7 +697,7 @@ export default function ExperimentsPage() {
       .then((all) => { if (!cancelled) setRuns(orderRuns(all)); })
       .catch((e) => { if (!cancelled) setError(String((e && e.message) || e)); });
     return () => { cancelled = true; };
-  }, [blockId]);
+  }, [blockId, dataSourceEpoch]);
 
   useEffect(() => {
     if (!blockId) { setExperiments([]); return; }
@@ -703,7 +706,7 @@ export default function ExperimentsPage() {
       .then((all) => { if (!cancelled) setExperiments(all); })
       .catch((e) => { if (!cancelled) setError(String((e && e.message) || e)); });
     return () => { cancelled = true; };
-  }, [blockId]);
+  }, [blockId, dataSourceEpoch]);
 
   const reloadExperiments = useCallback(() => {
     if (!blockId) return;
@@ -781,7 +784,7 @@ export default function ExperimentsPage() {
       })
       .catch(() => { if (!cancelled) setBaselineRun(null); });
     return () => { cancelled = true; };
-  }, [blockId, stage]);
+  }, [blockId, stage, dataSourceEpoch]);
 
   const stagedRuns = useMemo(
     () => runs.filter((r) => (r.stage || "synthesis") === stage),

@@ -12,8 +12,8 @@ import {
 
 import {
   listProjects, listDesignsByProject, listBlocksByDesign, listRunsByBlock,
-  loadRun, orderRuns, listWaivers, getBaseline, getGateConfig,
-} from "./storage/index.js";
+  loadRun, orderRuns, listWaivers, getBaseline, getGateConfig, subscribeConnection,
+} from "./storage/dataSource.js";
 import {
   evaluateReadiness, compareReadiness, TRANSITION, coverageForAll,
   DOMAIN_LABEL, EVIDENCE_STATUS, normalizeScenarioMetrics, scenarioKey,
@@ -513,6 +513,8 @@ function tdStyle(align) {
 }
 
 export default function SignoffCockpitPage({ initialContext = null }) {
+  const [dataSourceEpoch, setDataSourceEpoch] = useState(0);
+  useEffect(() => subscribeConnection(() => setDataSourceEpoch((n) => n + 1)), []);
   const [projects, setProjects] = useState([]);
   const [designs, setDesigns] = useState([]);
   const [blocks, setBlocks] = useState([]);
@@ -530,7 +532,7 @@ export default function SignoffCockpitPage({ initialContext = null }) {
 
   useEffect(() => {
     listProjects().then(setProjects).catch(() => {});
-  }, []);
+  }, [dataSourceEpoch]);
 
   const loadScopedWaivers = useCallback(async (run) => {
     if (!run) return [];
@@ -644,7 +646,7 @@ export default function SignoffCockpitPage({ initialContext = null }) {
       }
     })();
     return () => { alive = false; };
-  }, [initialContext, onRun]);
+  }, [initialContext, onRun, dataSourceEpoch]);
 
   const onCompare = useCallback(async (runId) => {
     setSel((s) => ({ ...s, baseline: runId }));

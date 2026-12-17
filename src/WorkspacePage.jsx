@@ -15,15 +15,16 @@ import {
   listRunsByBlock, loadRun, orderRuns,
   ingestRun, getBaseline,
   setTargets, getTargets, setGateConfig, listArtifactsByRun, loadArtifactBytes,
-  deleteRun, updateRunTags, StorageError,
-  listWaivers, createWaiver, revokeWaiver, isWaiverActive,
-} from "./storage/index.js";
-import { clearWorkspaceData } from "./storage/dataSource.js";
+  deleteRun, updateRunTags,
+  listWaivers, createWaiver, revokeWaiver,
+  clearWorkspaceData, subscribeConnection,
+} from "./storage/dataSource.js";
+import { StorageError } from "./storage/index.js";
 import { HierarchyBadge } from "./components/ui.jsx";
 import { compareRuns, RUN_CLASS, METRIC_CLASS } from "./analysis/comparison/index.js";
 import { correlateRuns, STRENGTH } from "./analysis/correlation/index.js";
 import { evaluateGate } from "./analysis/gates/index.js";
-import { evaluateReadiness, findMatchingWaiver } from "./analysis/signoff/index.js";
+import { evaluateReadiness, findMatchingWaiver, isWaiverActive } from "./analysis/signoff/index.js";
 import { buildSignoffPacket, formatSignoffMarkdown, formatSignoffHtml } from "./analysis/export/index.js";
 import { promoteBaseline, finalizeRunGates, listAuditEvents } from "./workflow/index.js";
 import GatePanel from "./GatePanel.jsx";
@@ -822,6 +823,10 @@ function ArtifactViewer({ runId, openRef }) {
 // ── Main page ───────────────────────────────────────────────────────────────────
 
 export default function WorkspacePage({ onOpenSignoff }) {
+  // Re-run every listing when the active data source changes (local <-> Team
+  // Server) so the page never shows stale data from the other backend.
+  const [dataSourceEpoch, setDataSourceEpoch] = useState(0);
+  useEffect(() => subscribeConnection(() => setDataSourceEpoch((n) => n + 1)), []);
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [designs, setDesigns] = useState([]);
@@ -880,7 +885,7 @@ export default function WorkspacePage({ onOpenSignoff }) {
     return ps;
   }, [selectedProject]);
 
-  useEffect(() => { reloadProjects().catch((e) => setError(errMessage(e))); }, [reloadProjects]);
+  useEffect(() => { reloadProjects().catch((e) => setError(errMessage(e))); }, [reloadProjects, dataSourceEpoch]);
 
   // Real silicon bootstrap: clean up legacy synthetic projects and seed
   // Caravel Sky130 (Block-Level + Top-Level) on first launch.
@@ -918,7 +923,7 @@ export default function WorkspacePage({ onOpenSignoff }) {
         }
       })
       .catch((e) => setError(errMessage(e)));
-  }, [selectedProject, selectedBlock]);
+  }, [selectedProject, selectedBlock, dataSourceEpoch]);
 
   // Build Design Hierarchy Summary (Block-Level vs Top-Level) when a design has multiple blocks.
   useEffect(() => {
@@ -938,7 +943,7 @@ export default function WorkspacePage({ onOpenSignoff }) {
       if (live) setHierarchyRows(rows);
     })();
     return () => { live = false; };
-  }, [selectedDesign, blocks, runs]);
+  }, [selectedDesign, blocks, runs, dataSourceEpoch]);
 
   const loadBlockRuns = useCallback(async (block) => {
     if (!block) { setRuns([]); setRunDetail(null); setBaselineRun(null); setTargets(null); return; }
@@ -967,7 +972,7 @@ export default function WorkspacePage({ onOpenSignoff }) {
     } else {
       setWaivers([]);
     }
-  }, [selectedBlock, selectedRunId, loadBlockRuns, reloadWaivers]);
+  }, [selectedBlock, selectedRunId, loadBlockRuns, reloadWaivers, dataSourceEpoch]);
 
   useEffect(() => {
     if (!selectedRunId || !selectedBlock) return;
@@ -991,7 +996,7 @@ export default function WorkspacePage({ onOpenSignoff }) {
       })
       .catch((e) => { if (!cancelled) setError(errMessage(e)); });
     return () => { cancelled = true; };
-  }, [selectedRunId, selectedBlock, actor]);
+  }, [selectedRunId, selectedBlock, actor, dataSourceEpoch]);
 
   const openBlock = async (block) => {
     setSelectedBlock(block);

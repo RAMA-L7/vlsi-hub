@@ -190,6 +190,26 @@ export function createRemoteClient({
     deleteRun(id) {
       return request("DELETE", `/api/runs/${encodeURIComponent(id)}`);
     },
+    async updateRunTags(id, tags) {
+      const res = await request("PATCH", `/api/runs/${encodeURIComponent(id)}`, { body: { tags } });
+      return res.run;
+    },
+    async listArtifactsByRun(runId) {
+      const res = await request("GET", `/api/runs/${encodeURIComponent(runId)}`);
+      return (res.run && res.run.artifacts) || [];
+    },
+    async loadArtifactBytes(id) {
+      const url = `${root}/api/artifacts/${encodeURIComponent(id)}/content`;
+      const headers = {};
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+      const res = await fetchFn(url, { headers });
+      if (!res.ok) {
+        throw new RemoteClientError(res.status, `HTTP_${res.status}`, `Artifact content request failed (${res.status})`);
+      }
+      const buf = await res.arrayBuffer();
+      const sha256 = res.headers && typeof res.headers.get === "function" ? res.headers.get("x-artifact-sha256") : null;
+      return { artifact: { id, sha256 }, bytes: new Uint8Array(buf) };
+    },
 
     // Baselines
     async listBaselines(blockId) {
@@ -246,6 +266,12 @@ export function createRemoteClient({
       const res = await request("PATCH", `/api/waivers/${encodeURIComponent(id)}`, { body: patch });
       return res.waiver;
     },
+    async revokeWaiver(id, { revokedBy, reason } = {}) {
+      const res = await request("PATCH", `/api/waivers/${encodeURIComponent(id)}`, {
+        body: { status: "revoked", revokedBy, reason },
+      });
+      return res.waiver;
+    },
     deleteWaiver(id) {
       return request("DELETE", `/api/waivers/${encodeURIComponent(id)}`);
     },
@@ -279,6 +305,34 @@ export function createRemoteClient({
     },
     deleteExperiment(id) {
       return request("DELETE", `/api/experiments/${encodeURIComponent(id)}`);
+    },
+    async addExperimentRuns(id, runIds) {
+      const { experiment } = await request("GET", `/api/experiments/${encodeURIComponent(id)}`);
+      const merged = [...(experiment.runIds || []), ...(Array.isArray(runIds) ? runIds : [runIds])];
+      const res = await request("PATCH", `/api/experiments/${encodeURIComponent(id)}`, { body: { runIds: merged } });
+      return res.experiment;
+    },
+    async removeExperimentRun(id, runId) {
+      const { experiment } = await request("GET", `/api/experiments/${encodeURIComponent(id)}`);
+      const filtered = (experiment.runIds || []).filter((r) => r !== String(runId));
+      const res = await request("PATCH", `/api/experiments/${encodeURIComponent(id)}`, { body: { runIds: filtered } });
+      return res.experiment;
+    },
+    async setExperimentBaseline(id, runId) {
+      const res = await request("PATCH", `/api/experiments/${encodeURIComponent(id)}`, { body: { baselineRunId: runId || null } });
+      return res.experiment;
+    },
+    async setExperimentStatus(id, status) {
+      const res = await request("PATCH", `/api/experiments/${encodeURIComponent(id)}`, { body: { status } });
+      return res.experiment;
+    },
+    async setExperimentObjective(id, objective) {
+      const res = await request("PATCH", `/api/experiments/${encodeURIComponent(id)}`, { body: { objective } });
+      return res.experiment;
+    },
+    async loadExperimentRuns(id) {
+      const res = await request("GET", `/api/experiments/${encodeURIComponent(id)}`, { query: { includeRuns: "true" } });
+      return { experiment: res.experiment, runs: res.runs || [], missingRunIds: res.missingRunIds || [] };
     },
 
     // Webhooks

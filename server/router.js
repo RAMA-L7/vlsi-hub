@@ -526,6 +526,24 @@ export function createRouter({
         return;
       }
 
+      // Artifact content by artifact id (used by the unified data source; the
+      // run-scoped route above stays for explicit run/artifact pairing).
+      const artifactMatch = /^\/api\/artifacts\/([^/]+)\/content$/.exec(pathname);
+      if (artifactMatch) {
+        if (method !== "GET") throw new HttpError(405, "METHOD_NOT_ALLOWED", `Method ${method} not allowed`);
+        requireRole(user, "viewer");
+        const artifactId = decodeURIComponent(artifactMatch[1]);
+        const { artifact, bytes } = await store.loadArtifactBytes(artifactId);
+        res.writeHead(200, {
+          "Content-Type": "application/octet-stream",
+          "Content-Length": bytes.byteLength,
+          "X-Artifact-Sha256": artifact.sha256,
+          ...corsHeaders,
+        });
+        res.end(bytes);
+        return;
+      }
+
       const runMatch = /^\/api\/runs\/([^/]+)$/.exec(pathname);
       if (runMatch) {
         const id = decodeURIComponent(runMatch[1]);

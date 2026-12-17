@@ -222,6 +222,21 @@ export async function ingestRun(input) {
   return localStore.ingestRun(input);
 }
 
+export async function updateRunTags(runId, tags) {
+  if (isRemoteMode()) return getRemoteClient().updateRunTags(runId, tags);
+  return localStore.updateRunTags(runId, tags);
+}
+
+export async function listArtifactsByRun(runId) {
+  if (isRemoteMode()) return getRemoteClient().listArtifactsByRun(runId);
+  return localStore.listArtifactsByRun(runId);
+}
+
+export async function loadArtifactBytes(id) {
+  if (isRemoteMode()) return getRemoteClient().loadArtifactBytes(id);
+  return localStore.loadArtifactBytes(id);
+}
+
 export async function getBaseline(blockId, stage) {
   if (isRemoteMode()) return getRemoteClient().getBaseline(blockId, stage);
   return localStore.getBaseline(blockId, stage);
@@ -242,14 +257,74 @@ export async function setTargets(data) {
   return localStore.setTargets(data);
 }
 
+export async function setGateConfig(data) {
+  if (isRemoteMode()) return getRemoteClient().setGateConfig(data);
+  return localStore.setGateConfig(data);
+}
+
+export async function getGateConfig(blockId, stage) {
+  if (isRemoteMode()) return getRemoteClient().getGateConfig(blockId, stage);
+  return localStore.getGateConfig(blockId, stage);
+}
+
 export async function listWaivers(filter = {}) {
   if (isRemoteMode()) return getRemoteClient().listWaivers(filter);
   return localStore.listWaivers(filter);
 }
 
+export async function createWaiver(data) {
+  if (isRemoteMode()) return getRemoteClient().createWaiver(data);
+  return localStore.createWaiver(data);
+}
+
+export async function revokeWaiver(id, opts = {}) {
+  if (isRemoteMode()) return getRemoteClient().revokeWaiver(id, opts);
+  return localStore.revokeWaiver(id, opts);
+}
+
 export async function listExperimentsByBlock(blockId) {
   if (isRemoteMode()) return getRemoteClient().listExperiments({ blockId });
   return localStore.listExperimentsByBlock(blockId);
+}
+
+export async function createExperiment(data) {
+  if (isRemoteMode()) return getRemoteClient().createExperiment(data);
+  return localStore.createExperiment(data);
+}
+
+export async function addExperimentRuns(id, runIds) {
+  if (isRemoteMode()) return getRemoteClient().addExperimentRuns(id, runIds);
+  return localStore.addExperimentRuns(id, runIds);
+}
+
+export async function removeExperimentRun(id, runId) {
+  if (isRemoteMode()) return getRemoteClient().removeExperimentRun(id, runId);
+  return localStore.removeExperimentRun(id, runId);
+}
+
+export async function setExperimentBaseline(id, runId) {
+  if (isRemoteMode()) return getRemoteClient().setExperimentBaseline(id, runId);
+  return localStore.setExperimentBaseline(id, runId);
+}
+
+export async function setExperimentStatus(id, status) {
+  if (isRemoteMode()) return getRemoteClient().setExperimentStatus(id, status);
+  return localStore.setExperimentStatus(id, status);
+}
+
+export async function setExperimentObjective(id, objective) {
+  if (isRemoteMode()) return getRemoteClient().setExperimentObjective(id, objective);
+  return localStore.setExperimentObjective(id, objective);
+}
+
+export async function deleteExperiment(id) {
+  if (isRemoteMode()) return getRemoteClient().deleteExperiment(id);
+  return localStore.deleteExperiment(id);
+}
+
+export async function loadExperimentRuns(id) {
+  if (isRemoteMode()) return getRemoteClient().loadExperimentRuns(id);
+  return localStore.loadExperimentRuns(id);
 }
 
 /**
