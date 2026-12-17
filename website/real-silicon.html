@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Silicon - VLSI Hub</title>
+<meta name="description" content="Efabless Caravel Sky130, block-level macro versus top-level wrapper, parsed from real OpenLane, OpenSTA, Magic, Netgen and PDNSim artifacts.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="VLSI Hub home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/><path d="M5.3 6.8 9.8 10.5M18.7 6.8 14.2 10.5M5.3 17.2 9.8 13.5M18.7 17.2 14.2 13.5" stroke="#8ab4ff" stroke-width="1" opacity=".45"/></svg>
+      <span>VLSI Hub</span><span class="brand-ver">v0.11.0</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li><li><a href="features.html">Features</a></li><li><a href="real-silicon.html">Real Silicon</a></li><li><a href="benchmarks.html">Benchmarks</a></li><li><a href="docs.html">Docs</a></li><li><a href="about.html">About</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="btn primary nav-cta" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the app <span class="arrow">&#8599;</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span>Real Silicon</span></div>
+      <h1 class="page-title">Real silicon, not toy fixtures.</h1>
+      <p class="lede">The workspace ships with Efabless Caravel on Sky130: OpenLane, OpenSTA, Magic, Netgen and PDNSim outputs from a real taped-out chip project. Two hierarchy tiers, one design, no synthetic preloaded data.</p>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container">
+      <div class="fact-row reveal">
+        <div class="fact"><span class="fv">sky130A</span><span class="fk">PDK</span></div>
+        <div class="fact"><span class="fv">27</span><span class="fk">Real artifacts</span></div>
+        <div class="fact"><span class="fv">2</span><span class="fk">Hierarchy tiers</span></div>
+        <div class="fact"><span class="fv">5</span><span class="fk">EDA tool families</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container split top">
+      <div class="stack lg">
+        <span class="eyebrow">The workspace</span>
+        <h2 class="h2">One design. Two very different runs.</h2>
+        <p class="lede">Caravel is a real chip harness: a user macro sits inside a wrapper, and both get their own signoff. Treating them as one flat blob hides exactly the distinction a signoff engineer cares about.</p>
+        <p class="muted" style="font-size:14px;max-width:60ch">VLSI Hub keeps them as <span class="mono accent">BLOCK LEVEL</span> and <span class="mono accent">TOP LEVEL</span> under a single design, with quick-switch context and separate run histories. Metrics never cross the boundary.</p>
+        <div class="callout"><strong>Real silicon also means real failure.</strong> The block is NOT READY in the cockpit. That is the point: a tool that only shows green is not evidence.</div>
+      </div>
+      <div class="stack">
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table class="spec">
+              <caption>Caravel Sky130 - block versus top</caption>
+              <thead><tr><th>Metric</th><th>BLOCK user_proj_example</th><th>TOP user_project_wrapper</th></tr></thead>
+              <tbody>
+                <tr><td>Setup WNS</td><td class="num">7.790 ns</td><td class="num">7.160 ns</td></tr>
+                <tr><td>Hold WNS</td><td class="num">0.500 ns</td><td class="num">0.100 ns</td></tr>
+                <tr><td>DRC violations</td><td class="num">0</td><td class="num">0</td></tr>
+                <tr><td>LVS</td><td class="good">Clean</td><td class="good">Clean</td></tr>
+                <tr><td>Antenna violations</td><td class="warn">3</td><td class="good">0</td></tr>
+                <tr><td>IR drop</td><td class="bad">no report</td><td class="good">0 V (&lt;= 0.05 V)</td></tr>
+                <tr><td>Wirelength</td><td class="num">109,324</td><td class="num">37,542</td></tr>
+                <tr><td>Dynamic power</td><td class="num">0.491 mW</td><td class="num">0.506 mW</td></tr>
+                <tr><td>Signoff status</td><td><span class="chip crit">NOT READY</span></td><td><span class="chip ok">READY</span></td></tr>
+                <tr><td>Blocking reasons</td><td class="bad">PHYSICAL / antenna, POWER / irDrop</td><td class="good">TIMING PASS, PHYSICAL PASS, POWER PASS</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="faint mono" style="font-size:10px;letter-spacing:.06em;text-transform:uppercase">Source: examples/caravel - real run artifacts, parsed at first-run bootstrap.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">Why it matters</span>
+          <h2 class="h2">The hierarchy is a signoff fact, not a folder.</h2>
+        </div>
+        <p class="lede">A macro and its wrapper have different clocks, different power intent and different acceptance criteria. The data model reflects that.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><span class="card-num">01</span><h3>Separated evidence</h3><p>Antenna, DRC, IR drop and timing are evaluated per block. A clean wrapper never hides a dirty macro.</p></div>
+        <div class="card"><span class="card-num">02</span><h3>Honest readiness</h3><p>The block is NOT READY because evidence is missing or failing. Missing IR-drop data is not zero IR drop.</p></div>
+        <div class="card"><span class="card-num">03</span><h3>Lifecycle tracking</h3><p>Evidence is current, stale, superseded or missing. A re-run that loses a report is visible as evidence loss, not as a regression.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="section">
+    <div class="container split">
+      <div class="stack lg">
+        <span class="eyebrow">The lab</span>
+        <h2 class="h2">A dedicated lab for the two-tier view.</h2>
+        <p class="lede">The Real Silicon Lab puts the block and the top side by side, with collapsible replay scenarios for the stream of events behind each run. It is the fastest way to understand what the hierarchy changes.</p>
+        <a class="btn ghost" style="align-self:flex-start" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the lab <span class="arrow">&#8599;</span></a>
+      </div>
+      <div class="prose mono" style="font-size:12px;color:var(--muted);line-height:2">
+        <div style="border-left:1px solid var(--line);padding-left:18px">
+          <div><span class="accent">BLOCK LEVEL</span> isTop: false</div>
+          <div>&nbsp;&nbsp;user_proj_example · RUN_001</div>
+          <div><span class="accent">TOP LEVEL</span> isTop: true</div>
+          <div>&nbsp;&nbsp;user_project_wrapper · RUN_002</div>
+          <div style="margin-top:10px;opacity:.6">// same design, separate run histories</div>
+          <div style="opacity:.6">// no metric crosses the boundary</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px">
+      <h2 class="h2" style="max-width:18ch">Now see it stress-tested.</h2>
+      <p class="lede" style="text-align:center">A separate 123k-cell processor run, benchmarked across every surface.</p>
+      <a class="btn primary" href="benchmarks.html">Read the benchmarks <span class="arrow">&#8594;</span></a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/></svg><span>VLSI Hub</span></a>
+        <p>Open-source EDA intelligence and signoff readiness for ASIC teams. Evidence first, never guessed.</p>
+        <div class="hero-meta"><span>MIT licensed</span><span>Local first</span><span>No AI in the foundation</span></div>
+      </div>
+      <div class="footer-col"><div class="fc-title">Product</div><a href="features.html">Features</a><a href="real-silicon.html">Real Silicon</a><a href="benchmarks.html">Benchmarks</a><a href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Live app</a></div>
+      <div class="footer-col"><div class="fc-title">Developers</div><a href="docs.html">Documentation</a><a href="https://github.com/RAMA-L7/vlsi-hub" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">User guide</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md" target="_blank" rel="noopener">Architecture</a></div>
+      <div class="footer-col"><div class="fc-title">Ecosystem</div><a href="https://github.com/RAMA-L7/rta-constraint-intelligence" target="_blank" rel="noopener">Rta Constraint Intelligence</a><a href="https://github.com/RAMA-L7/vlsi-multi-agent" target="_blank" rel="noopener">VLSI Multi-Agent</a><a href="about.html">About the project</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year>2026</span> VLSI Hub. Built by RAMA-L7.</span>
+      <span>NOT_AVAILABLE is a valid answer<span class="dot">·</span>never invented</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>

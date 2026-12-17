@@ -18,7 +18,7 @@ Ingest multi-vendor logs &amp; reports · Separate Block-Level vs Top-Level hier
 Runs offline in your browser (IndexedDB + Web Workers) or scales with an optional Node.js Team Server &amp; Compute-Farm CLI.
 </p>
 
-### Live App: [vlsi-hub.vercel.app](https://vlsi-hub.vercel.app) · Full Manual: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+### Live App: [vlsi-hub.vercel.app](https://vlsi-hub.vercel.app) · Website: [rama-l7.github.io/vlsi-hub](https://rama-l7.github.io/vlsi-hub/) · Full Manual: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 </div>
 

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmarks - VLSI Hub</title>
+<meta name="description" content="VLSI Hub benchmarked on a complete public OpenLane run of a 123k-cell processor: ingest, extraction, SDC, live streaming, server, comparison, and the gaps it exposed.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="VLSI Hub home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/><path d="M5.3 6.8 9.8 10.5M18.7 6.8 14.2 10.5M5.3 17.2 9.8 13.5M18.7 17.2 14.2 13.5" stroke="#8ab4ff" stroke-width="1" opacity=".45"/></svg>
+      <span>VLSI Hub</span><span class="brand-ver">v0.11.0</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li><li><a href="features.html">Features</a></li><li><a href="real-silicon.html">Real Silicon</a></li><li><a href="benchmarks.html">Benchmarks</a></li><li><a href="docs.html">Docs</a></li><li><a href="about.html">About</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="btn primary nav-cta" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the app <span class="arrow">&#8599;</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span>Benchmarks</span></div>
+      <h1 class="page-title">Tested on a real 123k-cell processor.</h1>
+      <p class="lede">Not a fixture. A complete public OpenLane run for <span class="mono">kizil_islemci</span>, imported end to end and exercised through the browser UI, the CLIs and the Team Server API. Every number below comes from that session.</p>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container">
+      <div class="fact-row reveal">
+        <div class="fact"><span class="fv" data-count="123289">123,289</span><span class="fk">Cells reported</span></div>
+        <div class="fact"><span class="fv"><span data-count="235">235</span><span class="mono" style="font-size:14px"> MB</span></span><span class="fk">Text artifacts fetched</span></div>
+        <div class="fact"><span class="fv"><span data-count="80.7" data-decimals="1">80.7</span><span class="mono" style="font-size:14px"> s</span></span><span class="fk">Full-run ingest</span></div>
+        <div class="fact"><span class="fv" data-count="1655">1,655</span><span class="fk">Issues extracted</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container">
+      <div class="table-wrap reveal">
+        <div class="table-scroll">
+          <table class="spec">
+            <caption>The corpus</caption>
+            <thead><tr><th>Field</th><th>Value</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td>Design</td><td class="num">kizil_islemci / user_processor</td><td>Real processor, single clock domain, 25 ns target</td></tr>
+              <tr><td>Source</td><td class="num">github.com/KASIRGA-KIZIL/tekno-kizil</td><td>Public OpenLane run, complete flow</td></tr>
+              <tr><td>PDK and library</td><td class="num">sky130A / sky130_fd_sc_hd</td><td>Open-source silicon process</td></tr>
+              <tr><td>Original flow</td><td class="num">OpenLane, 3h 40m</td><td>Not re-run here: existing public artifacts were ingested</td></tr>
+              <tr><td>Corpus size</td><td class="num">588 files, 2.5 GB</td><td>205 text artifacts (235 MB) fetched for this benchmark</td></tr>
+              <tr><td>Design result</td><td class="num">WNS -222.19 ns, 619 antenna</td><td>LVS clean, 0 Magic DRC. A real, imperfect signoff.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="faint mono" style="font-size:10px;margin-top:10px;letter-spacing:.06em;text-transform:uppercase">Nothing from the Caravel example bundled with VLSI Hub was used for this benchmark.</p>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Charts -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">Measured</span>
+          <h2 class="h2">What the run produced.</h2>
+        </div>
+        <p class="lede">Charts animate on scroll. They show the actual counts from the normalized run, not illustrative values.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="chart-card reveal">
+          <div class="chart-title"><span>Issues by severity</span><b>1,655</b></div>
+          <div class="bars">
+            <div class="bar-row"><span class="bl">Warning</span><div class="bar-track"><div class="bar-fill warm" data-value="836" data-max="900"></div></div><span class="bv">836</span></div>
+            <div class="bar-row"><span class="bl">Note</span><div class="bar-track"><div class="bar-fill" data-value="717" data-max="900"></div></div><span class="bv">717</span></div>
+            <div class="bar-row"><span class="bl">Info</span><div class="bar-track"><div class="bar-fill good" data-value="102" data-max="900"></div></div><span class="bv">102</span></div>
+            <div class="bar-row"><span class="bl">Error</span><div class="bar-track"><div class="bar-fill bad" data-value="0" data-max="900"></div></div><span class="bv">0</span></div>
+          </div>
+          <p class="faint" style="font-size:12px">A completed OpenLane flow: no errors, plenty of warnings and notes.</p>
+        </div>
+
+        <div class="chart-card reveal">
+          <div class="chart-title"><span>Artifact mix</span><b>124 parsed</b></div>
+          <div class="bars">
+            <div class="bar-row"><span class="bl">Log</span><div class="bar-track"><div class="bar-fill" data-value="44" data-max="50"></div></div><span class="bv">44</span></div>
+            <div class="bar-row"><span class="bl">Timing</span><div class="bar-track"><div class="bar-fill" data-value="39" data-max="50"></div></div><span class="bv">39</span></div>
+            <div class="bar-row"><span class="bl">QoR</span><div class="bar-track"><div class="bar-fill" data-value="33" data-max="50"></div></div><span class="bv">33</span></div>
+            <div class="bar-row"><span class="bl">Signoff</span><div class="bar-track"><div class="bar-fill good" data-value="5" data-max="50"></div></div><span class="bv">5</span></div>
+            <div class="bar-row"><span class="bl">Metrics</span><div class="bar-track"><div class="bar-fill" data-value="2" data-max="50"></div></div><span class="bv">2</span></div>
+            <div class="bar-row"><span class="bl">SDC</span><div class="bar-track"><div class="bar-fill" data-value="1" data-max="50"></div></div><span class="bv">1</span></div>
+          </div>
+          <p class="faint" style="font-size:12px">124 of 205 files parsed. The rest are unsupported extensions such as .errors and .warnings.</p>
+        </div>
+
+        <div class="chart-card reveal">
+          <div class="chart-title"><span>Live ingestion growth</span><b>18.7 MB</b></div>
+          <svg class="chart-svg" viewBox="0 0 480 200" role="img" aria-label="Issues accumulated while streaming a real synthesis log in four chunks: 206, 273, 331, 380">
+            <line class="gridline" x1="46" y1="160" x2="460" y2="160"/>
+            <line class="gridline" x1="46" y1="110" x2="460" y2="110"/>
+            <line class="gridline" x1="46" y1="60" x2="460" y2="60"/>
+            <line class="axis" x1="46" y1="20" x2="46" y2="160"/>
+            <text class="tick" x="14" y="164">0</text>
+            <text class="tick" x="6" y="114">200</text>
+            <text class="tick" x="6" y="64">400</text>
+            <path class="series" d="M78 108 L172 85 L266 65 L360 49"/>
+            <circle class="dot" cx="78" cy="108" r="3.5"/>
+            <circle class="dot" cx="172" cy="85" r="3.5"/>
+            <circle class="dot" cx="266" cy="65" r="3.5"/>
+            <circle class="dot" cx="360" cy="49" r="3.5"/>
+            <text class="tick" x="78" y="182" text-anchor="middle">4.7 MB</text>
+            <text class="tick" x="172" y="182" text-anchor="middle">9.3</text>
+            <text class="tick" x="266" y="182" text-anchor="middle">14.0</text>
+            <text class="tick" x="360" y="182" text-anchor="middle">18.7</text>
+            <text class="tick" x="360" y="130" text-anchor="middle" fill="#8ab4ff">380 issues</text>
+          </svg>
+          <p class="faint" style="font-size:12px">Real synthesis log, streamed in 4 chunks. Stable-key dedupe held: 380 issues, 380 unique keys.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Measured table -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">The record</span>
+          <h2 class="h2">Every surface, measured.</h2>
+        </div>
+        <p class="lede">Executed with Node 26 on Windows, the project's own test runner, the CLIs against a live Team Server, and the OpenCode terminal browser for the UI.</p>
+      </div>
+      <div class="table-wrap reveal">
+        <div class="table-scroll">
+          <table class="spec">
+            <caption>Benchmark record</caption>
+            <thead><tr><th>Surface</th><th>What ran</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Baseline quality</td><td>npm test, npm run lint, npm run build</td><td class="good">409 / 409 tests, 162 files lint clean, build OK</td></tr>
+              <tr><td>Full-run ingest</td><td>upload-cli on the 235 MB run directory</td><td class="num">124 artifacts · 1,655 issues · 42 paths · 80.7 s</td></tr>
+              <tr><td>Signal extraction</td><td>Run model after merge</td><td class="num">4 metric namespaces: qor, timing, physical, signoff</td></tr>
+              <tr><td>SDC validator</td><td>Real 245-line final SDC</td><td class="num">0 errors · 2 warnings · 15 infos · health 90</td></tr>
+              <tr><td>Live ingestion</td><td>18.7 MB synthesis log in 4 chunks</td><td class="num">380 issues, dedupe intact, 336-467 ms per chunk</td></tr>
+              <tr><td>Run comparison</td><td>CTS run versus signoff run</td><td class="num">MIXED · 9 improved · 3 regressed · 1,654 fixed · 0 new</td></tr>
+              <tr><td>Correlation</td><td>Same pair</td><td class="num">5 findings with investigation hints</td></tr>
+              <tr><td>Team Server</td><td>RBAC, artifacts, targets, waivers, baseline, experiments, SSE</td><td class="good">401 / 403 / 200 enforced · SHA-256 match · SSE event received</td></tr>
+              <tr><td>Export packet</td><td>UI HTML download plus engine output</td><td class="num">11.8 KB HTML downloaded · 21 KB Markdown · 37 KB HTML</td></tr>
+              <tr><td>Browser UI</td><td>All 14 pages on the real data</td><td class="num">0 crashes · 1 console error (missing favicon)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Findings -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">What the benchmark exposed</span>
+          <h2 class="h2">The honest part.</h2>
+        </div>
+        <p class="lede">A benchmark that only reports wins is marketing. These are the defects a real design surfaced, with the evidence and the fix each one needs.</p>
+      </div>
+
+      <div>
+        <div class="principle"><span class="pn">01</span><div><h3><span class="chip crit">Critical</span>&nbsp; Run IDs collide across projects</h3><p>Run numbering restarts per project while artifacts, issues, paths and clock domains are indexed by run ID only. In the live UI the imported run listed Caravel artifacts, and the Signoff cockpit attributed Caravel evidence to the Tekno run. Fix: globally unique IDs or composite keys, plus a storage migration.</p></div></div>
+        <div class="principle"><span class="pn">02</span><div><h3><span class="chip crit">Critical</span>&nbsp; Multi-corner timing collapses into one record</h3><p>Path identity is startpoint, endpoint, clock, with no scenario. Max, min and nominal reports overwrite each other. The Timing Viewer showed WNS -222.19 while the path table held -318.79, and 2 violating paths versus 15 violated rows. Fix: scenario in the path key, per-corner aggregation.</p></div></div>
+        <div class="principle"><span class="pn">03</span><div><h3><span class="chip high">High</span>&nbsp; Waived runs get two different verdicts</h3><p>The gate engine returns PASS for a waived blocking failure; gate-cli maps the same case to PASS_WITH_WARNINGS, which the default policy blocks. The UI promoted the run. Fix: one waiver semantics across engine, CLI, server and UI.</p></div></div>
+        <div class="principle"><span class="pn">04</span><div><h3><span class="chip high">High</span>&nbsp; Three pages ignore the active Team Server</h3><p>Signoff, Experiments and Workspace import from local storage directly instead of the unified data source. Connected to the server, they still listed only local projects, before and after a reload. Fix: route those imports through dataSource.</p></div></div>
+        <div class="principle"><span class="pn">05</span><div><h3><span class="chip high">High</span>&nbsp; Real runs cannot upload their artifacts</h3><p>The server defaults to a 25 MB body limit with no CLI flag, and the upload CLI sends everything in one base64 JSON request. This 235 MB run only uploaded with --no-files, which also dropped the 124 artifact provenance records. Fix: chunked or multipart upload, configurable limit, keep metadata.</p></div></div>
+        <div class="principle"><span class="pn">06</span><div><h3><span class="chip med">Medium</span>&nbsp; Precedence ignores stage and recency</h3><p>A final metrics.csv (level 3) can never override an earlier QoR report (level 6), so the run's WNS stayed attributed to the synthesis report. Fix: stage-aware precedence or an explicit final-summary class.</p></div></div>
+        <div class="principle"><span class="pn">07</span><div><h3><span class="chip med">Medium</span>&nbsp; Gate target rows are dropped on save</h3><p>Adding a target and pressing Save gates persisted an empty target set unless the metric input itself was edited. Fix: commit the row's default state.</p></div></div>
+        <div class="principle"><span class="pn">08</span><div><h3><span class="chip med">Medium</span>&nbsp; Real OpenLane metrics are not mapped</h3><p>Antenna (619), CVC and KLayout counts, power corners, runtime and the SDC clock period are ignored, so readiness says NOT_AVAILABLE for evidence the run contains. Fix: extend the metrics mapping and support .errors / .warnings files.</p></div></div>
+        <div class="principle"><span class="pn">09</span><div><h3><span class="chip med">Medium</span>&nbsp; No codes means no grouping and no fixes</h3><p>None of the 1,655 issues got a code, so Group by code does nothing and Fixes Advisor shows zero groups on real OpenLane logs. Fix: derive codes or group by normalized message.</p></div></div>
+        <div class="principle"><span class="pn">10</span><div><h3><span class="chip min">Minor</span>&nbsp; Naming and small UI gaps</h3><p>Runs display their first artifact filename (cmds.log), local runs show an empty ID in experiment rankings, the Signoff baseline menu offers the current run, and the favicon is missing.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="section tight">
+    <div class="container split">
+      <div class="stack lg">
+        <span class="eyebrow">Verification</span>
+        <h2 class="h2">Checked twice.</h2>
+        <p class="lede">The key claims were re-checked by an independent verifier in a fresh session: it re-ran the test suite and lint, and checked each claim against the code. Six of seven were confirmed. The seventh was corrected: run IDs are scoped per project, not per block, which makes the collision finding broader, not narrower.</p>
+      </div>
+      <div class="stack">
+        <div class="callout"><strong>What this benchmark is not.</strong> No real Calibre or KLayout signoff was run, the browser directory watcher needs a human file-picker gesture, webhooks were not delivered to an external endpoint, and the UI import used 8 representative files while the full 205-file run was exercised through the CLI and Team Server.</div>
+        <div class="callout"><strong>Reproduce it.</strong> Fetch the public run with a sparse checkout of <span class="mono">openlane/kizil_islemci/runs/v1</span>, then run <span class="mono">node scripts/upload-cli.mjs --dir &lt;run&gt; --out run.json</span>.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/></svg><span>VLSI Hub</span></a>
+        <p>Open-source EDA intelligence and signoff readiness for ASIC teams. Evidence first, never guessed.</p>
+        <div class="hero-meta"><span>MIT licensed</span><span>Local first</span><span>No AI in the foundation</span></div>
+      </div>
+      <div class="footer-col"><div class="fc-title">Product</div><a href="features.html">Features</a><a href="real-silicon.html">Real Silicon</a><a href="benchmarks.html">Benchmarks</a><a href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Live app</a></div>
+      <div class="footer-col"><div class="fc-title">Developers</div><a href="docs.html">Documentation</a><a href="https://github.com/RAMA-L7/vlsi-hub" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">User guide</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md" target="_blank" rel="noopener">Architecture</a></div>
+      <div class="footer-col"><div class="fc-title">Ecosystem</div><a href="https://github.com/RAMA-L7/rta-constraint-intelligence" target="_blank" rel="noopener">Rta Constraint Intelligence</a><a href="https://github.com/RAMA-L7/vlsi-multi-agent" target="_blank" rel="noopener">VLSI Multi-Agent</a><a href="about.html">About the project</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year>2026</span> VLSI Hub. Built by RAMA-L7.</span>
+      <span>NOT_AVAILABLE is a valid answer<span class="dot">·</span>never invented</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>

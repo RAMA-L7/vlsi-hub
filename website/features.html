@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features - VLSI Hub</title>
+<meta name="description" content="All 14 VLSI Hub surfaces: ingestion, analysis, gates and waivers, signoff readiness, physical intelligence, team server and constraint intelligence.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="VLSI Hub home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/>
+        <circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/>
+        <circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/>
+        <path d="M5.3 6.8 9.8 10.5M18.7 6.8 14.2 10.5M5.3 17.2 9.8 13.5M18.7 17.2 14.2 13.5" stroke="#8ab4ff" stroke-width="1" opacity=".45"/>
+      </svg>
+      <span>VLSI Hub</span>
+      <span class="brand-ver">v0.11.0</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="features.html">Features</a></li>
+      <li><a href="real-silicon.html">Real Silicon</a></li>
+      <li><a href="benchmarks.html">Benchmarks</a></li>
+      <li><a href="docs.html">Docs</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="btn primary nav-cta" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the app <span class="arrow">&#8599;</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span>Features</span></div>
+      <h1 class="page-title">Fourteen surfaces, one run model.</h1>
+      <p class="lede">Every page reads the same normalized Run, so a metric in a chart is the same metric in the gate, the cockpit and the export packet. Grouped by the job you are trying to do.</p>
+    </div>
+  </section>
+
+  <!-- 01 Ingest -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">01 - Ingest and normalize</span>
+          <h2 class="h2">Bring the artifacts you already have.</h2>
+        </div>
+        <p class="lede">Content-based detection, not file-extension guessing. Gzip is decompressed transparently, and parsing runs in a Web Worker so the UI stays responsive on multi-hundred-MB runs.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-num">A</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/><circle cx="20" cy="18" r="2"/></svg></span>
+          <h3>Six adapter families</h3>
+          <p>Log, timing report, QoR report, metrics CSV, signoff report and SDC. OpenROAD, OpenSTA, PrimeTime, Tempus, Design Compiler, Genus, Innovus, Calibre, Pegasus, Voltus and RedHawk formats are recognized.</p>
+        </div>
+        <div class="card">
+          <span class="card-num">B</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg></span>
+          <h3>Worker-backed ingestion</h3>
+          <p>Multi-file and folder import, .gz archives, SHA-256 deduplicated blobs, and a progress stream. The main thread never parses a report.</p>
+        </div>
+        <div class="card">
+          <span class="card-num">C</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
+          <h3>Live incremental ingestion</h3>
+          <p>Watch a directory, connect to the server's SSE stream, or replay a scenario. Appended log content is re-parsed and merged by identity, so issues never duplicate.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- 02 Analyze -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">02 - Analyze</span>
+          <h2 class="h2">Ask what changed, and why.</h2>
+        </div>
+        <p class="lede">Seven analysis surfaces share the same normalized data. Each answers a specific question instead of showing everything at once.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><span class="card-num">D</span><h3>Log Analyzer</h3><p>Auto tool detection, multi-line issue joining, code grouping, severity and category filters, fix hints, CSV export. <span class="faint">Answers: what did the tool actually complain about?</span></p></div>
+        <div class="card"><span class="card-num">E</span><h3>Timing Viewer</h3><p>Slack distribution, clock-domain WNS, virtualized critical-path table, logic versus net delay split, DRV breakdown. <span class="faint">Answers: where is the slack going?</span></p></div>
+        <div class="card"><span class="card-num">F</span><h3>Run Comparison</h3><p>Run A versus B: metric deltas with direction, category deltas, new, fixed and remaining issues, path-level comparison. <span class="faint">Answers: did this change help?</span></p></div>
+        <div class="card"><span class="card-num">G</span><h3>QoR Trends</h3><p>WNS, TNS, errors, area and cells across runs with regression threshold lines and a sortable run table. <span class="faint">Answers: is the design trending the right way?</span></p></div>
+        <div class="card"><span class="card-num">H</span><h3>Correlation engine</h3><p>Deterministic rules connect a metric change to its likely cause: logic delay growth on regressed paths, net delay, clock skew, physical congestion. <span class="faint">Answers: what correlates with the regression?</span></p></div>
+        <div class="card"><span class="card-num">I</span><h3>Physical-design intelligence</h3><p>Stage-aware physical metrics, classification, physical to timing correlation, investigation hints and experiment tradeoffs. Evidence, not an opaque score.</p></div>
+        <div class="card"><span class="card-num">J</span><h3>Experiments</h3><p>Tag-based sweeps and persistent experiment entities with primary and secondary objectives, ranking, spread and baseline verdicts.</p></div>
+        <div class="card"><span class="card-num">K</span><h3>Fixes Advisor</h3><p>Actionable remediation grouped by occurrence count across every ingested log, so the most common failure is the first thing you see.</p></div>
+        <div class="card"><span class="card-num">L</span><h3>Hierarchy-aware runs</h3><p>BLOCK LEVEL and TOP LEVEL under one design. Quick-switch context, per-block run history, and no cross-level metric mixing.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- 03 Govern -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">03 - Govern</span>
+          <h2 class="h2">Decide with a paper trail.</h2>
+        </div>
+        <p class="lede">A gate is only useful if the decision it produced can be reconstructed later. Every verdict, waiver and promotion is recorded.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><span class="card-num">M</span><h3>Engineering gates</h3><p>Explicit metric targets and baseline regression rules with blocking or warning severity. Verdicts: PASS, PASS_WITH_WARNINGS, FAIL, INCOMPLETE, NOT_EVALUATED.</p></div>
+        <div class="card"><span class="card-num">N</span><h3>Waivers</h3><p>Scoped by block, stage, metric or issue with an owner, a written reason and an expiry date. Expired or revoked waivers stop applying automatically.</p></div>
+        <div class="card"><span class="card-num">O</span><h3>Baselines and policy</h3><p>Stage baselines with promotion history, conservative policy defaults, override with a mandatory reason, and full audit events for every transition.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- 04 Sign off -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">04 - Sign off</span>
+          <h2 class="h2">Evidence, not a green check.</h2>
+        </div>
+        <p class="lede">The cockpit collects signoff evidence from your tools and reports readiness against explicit configuration. It never performs signoff itself, and it never turns missing evidence into PASS.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><span class="card-num">P</span><h3>Readiness cockpit</h3><p>Timing, physical, power and constraints domains with per-check status, coverage, blockers, source artifact and SHA provenance, and lifecycle (current, stale, superseded, missing).</p></div>
+        <div class="card"><span class="card-num">Q</span><h3>MCMM scenario matrix</h3><p>Scenario by metric matrix that preserves what each report actually carried: mode, voltage, temperature. Nothing is collapsed and nothing is invented.</p></div>
+        <div class="card"><span class="card-num">R</span><h3>Export packet</h3><p>A self-contained review packet as HTML, Markdown or JSON: gate verdict, readiness, comparison versus baseline, waivers, audit trail and artifact provenance.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- 05 Collaborate -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">05 - Collaborate</span>
+          <h2 class="h2">Local when you want privacy. Networked when you need history.</h2>
+        </div>
+        <p class="lede">Browser-first by default with IndexedDB. The optional Team Server is a zero-dependency Node HTTP service, so nothing in your EDA data leaves the network you choose.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><span class="card-num">S</span><h3>Team Server</h3><p>Projects, designs, blocks, runs, artifacts, baselines, targets, waivers, experiments and an audit log over a small HTTP API.</p></div>
+        <div class="card"><span class="card-num">T</span><h3>RBAC and live events</h3><p>Role tokens (viewer, engineer, lead, admin), SSE event streams for live runs and gates, and webhook dispatch on gate failure or NOT_READY signoff.</p></div>
+        <div class="card"><span class="card-num">U</span><h3>Compute-farm CLIs</h3><p><code class="mono" style="font-size:12px">upload-cli</code> parses a run directory and uploads it, <code class="mono" style="font-size:12px">gate-cli</code> evaluates gates with documented exit codes, <code class="mono" style="font-size:12px">experiment-cli</code> reports sweeps.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- 06 Constraints -->
+  <section class="section">
+    <div class="container split">
+      <div class="stack lg">
+        <span class="eyebrow">06 - Constraints</span>
+        <h2 class="h2">Constraint intelligence stays external.</h2>
+        <p class="lede">SDC analysis is a specialized job. VLSI Hub's adapter forwards SDC intact to Rta Constraint Intelligence, a separate tool with 174 pre-STA checks and hierarchical I/O budgeting. The in-app checker remains as a convenience validator.</p>
+        <a class="btn ghost" style="align-self:flex-start" href="https://github.com/RAMA-L7/rta-constraint-intelligence" target="_blank" rel="noopener">Rta on GitHub <span class="arrow">&#8599;</span></a>
+      </div>
+      <div class="provenance">
+        <div class="pv-head"><span>SDC boundary</span><span>forwardToRta: true</span></div>
+        <div class="pv-body">
+          <div><span class="k">payload.source</span>: <span class="s">"sdc"</span></div>
+          <div><span class="k">payload.lines</span>: <span class="n">245</span></div>
+          <div><span class="k">payload.raw</span>: <span class="s">"&lt;intact constraint text&gt;"</span></div>
+          <div><span class="k">issues</span>: <span class="n">[]</span> <span style="opacity:.5">// no constraint logic in the adapter</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px">
+      <h2 class="h2" style="max-width:16ch">See it on real data.</h2>
+      <p class="lede" style="text-align:center">The benchmark page walks a complete 123k-cell processor run through every surface.</p>
+      <a class="btn primary" href="benchmarks.html">Open the benchmarks <span class="arrow">&#8594;</span></a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/></svg>
+          <span>VLSI Hub</span>
+        </a>
+        <p>Open-source EDA intelligence and signoff readiness for ASIC teams. Evidence first, never guessed.</p>
+        <div class="hero-meta"><span>MIT licensed</span><span>Local first</span><span>No AI in the foundation</span></div>
+      </div>
+      <div class="footer-col">
+        <div class="fc-title">Product</div>
+        <a href="features.html">Features</a><a href="real-silicon.html">Real Silicon</a><a href="benchmarks.html">Benchmarks</a><a href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Live app</a>
+      </div>
+      <div class="footer-col">
+        <div class="fc-title">Developers</div>
+        <a href="docs.html">Documentation</a><a href="https://github.com/RAMA-L7/vlsi-hub" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">User guide</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md" target="_blank" rel="noopener">Architecture</a>
+      </div>
+      <div class="footer-col">
+        <div class="fc-title">Ecosystem</div>
+        <a href="https://github.com/RAMA-L7/rta-constraint-intelligence" target="_blank" rel="noopener">Rta Constraint Intelligence</a><a href="https://github.com/RAMA-L7/vlsi-multi-agent" target="_blank" rel="noopener">VLSI Multi-Agent</a><a href="about.html">About the project</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year>2026</span> VLSI Hub. Built by RAMA-L7.</span>
+      <span>NOT_AVAILABLE is a valid answer<span class="dot">·</span>never invented</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>

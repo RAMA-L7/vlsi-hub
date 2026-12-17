@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs - VLSI Hub</title>
+<meta name="description" content="VLSI Hub quick start, architecture, CLI usage and the reading map for the full manual.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="VLSI Hub home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/><path d="M5.3 6.8 9.8 10.5M18.7 6.8 14.2 10.5M5.3 17.2 9.8 13.5M18.7 17.2 14.2 13.5" stroke="#8ab4ff" stroke-width="1" opacity=".45"/></svg>
+      <span>VLSI Hub</span><span class="brand-ver">v0.11.0</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li><li><a href="features.html">Features</a></li><li><a href="real-silicon.html">Real Silicon</a></li><li><a href="benchmarks.html">Benchmarks</a></li><li><a href="docs.html">Docs</a></li><li><a href="about.html">About</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="btn primary nav-cta" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the app <span class="arrow">&#8599;</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span>Docs</span></div>
+      <h1 class="page-title">Start in five minutes. Read for a week.</h1>
+      <p class="lede">The quick start for each mode, the architecture in one diagram, and a reading map for the full manual in the repository.</p>
+    </div>
+  </section>
+
+  <section class="section tight">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy"><span class="eyebrow">Quick start</span><h2 class="h2">Pick your mode.</h2></div>
+        <p class="lede">Requires Node 18 or newer. The browser app needs no backend at all.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="stack">
+          <div class="code-card">
+            <div class="code-head"><span>1 - Browser only</span><button class="copy-btn" data-copy="#code-browser">copy</button></div>
+            <pre class="code" id="code-browser"><span class="cmd">git clone</span> https://github.com/RAMA-L7/vlsi-hub.git
+<span class="cmd">cd</span> vlsi-hub
+<span class="cmd">npm install</span>
+<span class="cmd">npm run dev</span>
+<span class="c"># open http://localhost:5173</span></pre>
+          </div>
+          <p class="faint" style="font-size:13px">Real Caravel Sky130 runs load automatically into IndexedDB.</p>
+        </div>
+
+        <div class="stack">
+          <div class="code-card">
+            <div class="code-head"><span>2 - Team server</span><button class="copy-btn" data-copy="#code-server">copy</button></div>
+            <pre class="code" id="code-server"><span class="cmd">node</span> server/cli.js --port 8787 \
+  --data ./vlsi-hub-data --rbac \
+  --token dev-admin:admin:alice \
+  --token ci-bot:engineer:jenkins</pre>
+          </div>
+          <p class="faint" style="font-size:13px">Zero dependencies. RBAC is opt-in per token.</p>
+        </div>
+
+        <div class="stack">
+          <div class="code-card">
+            <div class="code-head"><span>3 - Upload a run</span><button class="copy-btn" data-copy="#code-upload">copy</button></div>
+            <pre class="code" id="code-upload"><span class="cmd">node</span> scripts/upload-cli.mjs \
+  --dir ./examples/caravel/user_project_wrapper \
+  --server http://127.0.0.1:8787 \
+  --project proj_1 --design des_1 \
+  --block blk_top --stage signoff \
+  --token ci-bot --tags caravel,top</pre>
+          </div>
+          <p class="faint" style="font-size:13px">Supports .log, .rpt, .txt, .sdc, .csv and .gz recursively.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Architecture -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy"><span class="eyebrow">Architecture</span><h2 class="h2">One pipeline, two storage modes.</h2></div>
+        <p class="lede">Adapters isolate tool formats. A normalized Run is the backbone. Analysis engines are pure functions over Runs. The UI and the server are transport.</p>
+      </div>
+      <div class="chart-card reveal" style="padding:clamp(20px,3vw,36px)">
+        <svg class="chart-svg" viewBox="0 0 1040 240" role="img" aria-label="Architecture: EDA artifacts flow into adapters, then a normalized run model, then analysis engines, then the UI and exports, with local IndexedDB or the team server underneath.">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8ab4ff"/></marker>
+          </defs>
+          <g font-family="JetBrains Mono, monospace" font-size="11" fill="#a2a2ac">
+            <rect x="8" y="60" width="170" height="120" rx="8" fill="none" stroke="#2b3242"/>
+            <text x="93" y="88" text-anchor="middle" fill="#ece9e2">EDA ARTIFACTS</text>
+            <text x="93" y="112" text-anchor="middle" font-size="9">logs · STA · QoR</text>
+            <text x="93" y="128" text-anchor="middle" font-size="9">metrics.csv · signoff</text>
+            <text x="93" y="144" text-anchor="middle" font-size="9">SDC · .gz</text>
+
+            <rect x="236" y="60" width="170" height="120" rx="8" fill="none" stroke="#2b3242"/>
+            <text x="321" y="88" text-anchor="middle" fill="#ece9e2">ADAPTERS</text>
+            <text x="321" y="112" text-anchor="middle" font-size="9">detect by content</text>
+            <text x="321" y="128" text-anchor="middle" font-size="9">normalize + provenance</text>
+            <text x="321" y="144" text-anchor="middle" font-size="9">web worker</text>
+
+            <rect x="464" y="60" width="170" height="120" rx="8" fill="none" stroke="#8ab4ff"/>
+            <text x="549" y="88" text-anchor="middle" fill="#ece9e2">RUN MODEL</text>
+            <text x="549" y="112" text-anchor="middle" font-size="9">project · design</text>
+            <text x="549" y="128" text-anchor="middle" font-size="9">block [BLOCK/TOP]</text>
+            <text x="549" y="144" text-anchor="middle" font-size="9">run</text>
+
+            <rect x="692" y="60" width="170" height="120" rx="8" fill="none" stroke="#2b3242"/>
+            <text x="777" y="88" text-anchor="middle" fill="#ece9e2">ANALYSIS</text>
+            <text x="777" y="112" text-anchor="middle" font-size="9">compare · correlate</text>
+            <text x="777" y="128" text-anchor="middle" font-size="9">gates · readiness</text>
+            <text x="777" y="144" text-anchor="middle" font-size="9">experiments · physical</text>
+
+            <rect x="920" y="60" width="112" height="120" rx="8" fill="none" stroke="#2b3242"/>
+            <text x="976" y="88" text-anchor="middle" fill="#ece9e2">SURFACES</text>
+            <text x="976" y="112" text-anchor="middle" font-size="9">14 pages</text>
+            <text x="976" y="128" text-anchor="middle" font-size="9">export packet</text>
+            <text x="976" y="144" text-anchor="middle" font-size="9">CLIs</text>
+
+            <path d="M178 120h50" stroke="#8ab4ff" stroke-opacity=".7" marker-end="url(#ar)"/>
+            <path d="M406 120h50" stroke="#8ab4ff" stroke-opacity=".7" marker-end="url(#ar)"/>
+            <path d="M634 120h50" stroke="#8ab4ff" stroke-opacity=".7" marker-end="url(#ar)"/>
+            <path d="M862 120h50" stroke="#8ab4ff" stroke-opacity=".7" marker-end="url(#ar)"/>
+
+            <rect x="236" y="196" width="170" height="34" rx="6" fill="none" stroke="#2b3242"/>
+            <text x="321" y="217" text-anchor="middle" font-size="9">IndexedDB (local)</text>
+            <rect x="464" y="196" width="170" height="34" rx="6" fill="none" stroke="#2b3242"/>
+            <text x="549" y="217" text-anchor="middle" font-size="9">Team Server (optional)</text>
+            <path d="M321 196v-10" stroke="#8ab4ff" stroke-opacity=".35"/>
+            <path d="M549 196v-10" stroke="#8ab4ff" stroke-opacity=".35"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Reading map -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy"><span class="eyebrow">Reading map</span><h2 class="h2">The manual, by question.</h2></div>
+        <p class="lede">Each document opens on GitHub. They are written to be read in this order when you are new, and jumped into when you are not.</p>
+      </div>
+      <div class="grid-3">
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener"><span class="dc-k">Manual</span><h3>User Guide</h3><p>Click-by-click instructions for every page, control and workflow modal.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md" target="_blank" rel="noopener"><span class="dc-k">Architecture</span><h3>Design and Architecture</h3><p>Positioning, module map, V1 to V4 scope and the prototype audit.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/run-model.md" target="_blank" rel="noopener"><span class="dc-k">Core</span><h3>Run Model</h3><p>The backbone: hierarchy, identities, issues, timing paths and scenarios.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/adapters.md" target="_blank" rel="noopener"><span class="dc-k">Ingestion</span><h3>Adapters</h3><p>The adapter contract, supported formats and how to add a new tool.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/signoff-readiness.md" target="_blank" rel="noopener"><span class="dc-k">Signoff</span><h3>Signoff Readiness</h3><p>Domains, evidence statuses, configuration and the classification rules.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/regression-gates.md" target="_blank" rel="noopener"><span class="dc-k">Governance</span><h3>Regression Gates</h3><p>Targets, baseline rules, verdicts, exit codes and source precedence.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/workflow-automation.md" target="_blank" rel="noopener"><span class="dc-k">Governance</span><h3>Workflow and Policy</h3><p>Baseline eligibility, promotion, override and the audit model.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/physical-design-intelligence.md" target="_blank" rel="noopener"><span class="dc-k">Analysis</span><h3>Physical Intelligence</h3><p>Stage relevance, classification, correlation and investigation hints.</p><span class="dc-arrow">open &#8599;</span></a>
+        <a class="doc-card" href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/live-ingestion.md" target="_blank" rel="noopener"><span class="dc-k">Analysis</span><h3>Live Ingestion</h3><p>The watcher, capability model, append detection and honest fallbacks.</p><span class="dc-arrow">open &#8599;</span></a>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="section tight">
+    <div class="container">
+      <div class="section-head"><div class="head-copy"><span class="eyebrow">By role</span><h2 class="h2">Where to start.</h2></div></div>
+      <div class="grid-3">
+        <div class="card"><span class="card-num">ENG</span><h3>Signoff engineer</h3><p>User Guide, then Signoff Readiness, then Regression Gates. Open the app and load the Real Silicon Lab.</p></div>
+        <div class="card"><span class="card-num">DEV</span><h3>Contributor</h3><p>Design and Architecture, Run Model, Adapters. Then read the tests: they are the second specification.</p></div>
+        <div class="card"><span class="card-num">CI</span><h3>Compute farm</h3><p>Workflow and Policy, then the CLI headers in scripts/. Exit codes are documented and stable.</p></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/><circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/></svg><span>VLSI Hub</span></a>
+        <p>Open-source EDA intelligence and signoff readiness for ASIC teams. Evidence first, never guessed.</p>
+        <div class="hero-meta"><span>MIT licensed</span><span>Local first</span><span>No AI in the foundation</span></div>
+      </div>
+      <div class="footer-col"><div class="fc-title">Product</div><a href="features.html">Features</a><a href="real-silicon.html">Real Silicon</a><a href="benchmarks.html">Benchmarks</a><a href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Live app</a></div>
+      <div class="footer-col"><div class="fc-title">Developers</div><a href="docs.html">Documentation</a><a href="https://github.com/RAMA-L7/vlsi-hub" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">User guide</a><a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md" target="_blank" rel="noopener">Architecture</a></div>
+      <div class="footer-col"><div class="fc-title">Ecosystem</div><a href="https://github.com/RAMA-L7/rta-constraint-intelligence" target="_blank" rel="noopener">Rta Constraint Intelligence</a><a href="https://github.com/RAMA-L7/vlsi-multi-agent" target="_blank" rel="noopener">VLSI Multi-Agent</a><a href="about.html">About the project</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year>2026</span> VLSI Hub. Built by RAMA-L7.</span>
+      <span>NOT_AVAILABLE is a valid answer<span class="dot">·</span>never invented</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>

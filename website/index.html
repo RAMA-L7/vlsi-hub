@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLSI Hub - Signoff that shows its evidence</title>
+<meta name="description" content="Open-source EDA intelligence and signoff readiness. Ingest multi-vendor logs and reports, compare runs, evaluate gates and prove what changed. Runs locally in your browser.">
+<meta name="theme-color" content="#0b0c10">
+<meta property="og:title" content="VLSI Hub - Signoff that shows its evidence">
+<meta property="og:description" content="One normalized run model for multi-vendor EDA artifacts, with provenance for every metric.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="VLSI Hub home">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/>
+        <circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/>
+        <circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/>
+        <circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/>
+        <circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/>
+        <path d="M5.3 6.8 9.8 10.5M18.7 6.8 14.2 10.5M5.3 17.2 9.8 13.5M18.7 17.2 14.2 13.5" stroke="#8ab4ff" stroke-width="1" opacity=".45"/>
+      </svg>
+      <span>VLSI Hub</span>
+      <span class="brand-ver">v0.11.0</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="features.html">Features</a></li>
+      <li><a href="real-silicon.html">Real Silicon</a></li>
+      <li><a href="benchmarks.html">Benchmarks</a></li>
+      <li><a href="docs.html">Docs</a></li>
+      <li><a href="about.html">About</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="btn primary nav-cta" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the app <span class="arrow">&#8599;</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow">Open-source EDA intelligence</span>
+        <h1 class="display hero-title">Signoff that shows its <em>evidence</em>.</h1>
+        <p class="hero-sub">VLSI Hub turns multi-vendor EDA logs and reports into one normalized run model, keeps every metric tied to the artifact it came from, and explains what changed before you trust a number.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the live app <span class="arrow">&#8599;</span></a>
+          <a class="btn ghost" href="docs.html">Read the manual <span class="arrow">&#8594;</span></a>
+        </div>
+        <div class="hero-meta">
+          <span>Runs in your browser</span>
+          <span>Optional team server</span>
+          <span>MIT licensed</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="frame"></div>
+        <canvas id="signal-field"></canvas>
+        <div class="label"><span class="live">LIVE</span><span>HIERARCHY</span><span>RUN MODEL</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="hero-stats reveal">
+      <div class="stat"><span class="num" data-count="409">409</span><span class="cap">Automated tests</span></div>
+      <div class="stat"><span class="num" data-count="14">14</span><span class="cap">Engineering surfaces</span></div>
+      <div class="stat"><span class="num" data-count="6">6</span><span class="cap">Adapter families</span></div>
+      <div class="stat"><span class="num" data-count="0">0</span><span class="cap">Invented metrics</span></div>
+    </div>
+  </div>
+
+  <!-- Problem -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">The gap</span>
+          <h2 class="h2">A dashboard shows numbers. It does not tell you whether to believe them.</h2>
+        </div>
+        <p class="pull-quote">Signoff fails at the seams, not inside the tools. <em>The seam is where the evidence goes missing.</em></p>
+      </div>
+      <div class="problem-grid">
+        <div class="problem-item reveal">
+          <span class="k">01 - Volume</span>
+          <p><strong>40 GB of logs, no index.</strong> Every vendor writes its own format. The answer lives in a grep nobody saved.</p>
+        </div>
+        <div class="problem-item reveal">
+          <span class="k">02 - Trust</span>
+          <p><strong>Metrics that disagree.</strong> WNS from one report, violating paths from another, and no record of which one you quoted in the review.</p>
+        </div>
+        <div class="problem-item reveal">
+          <span class="k">03 - Memory</span>
+          <p><strong>Memory as the source of truth.</strong> Which corner was the good one? Was the baseline Tuesday's run? The decision lives in a chat thread.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Workflow story -->
+  <section class="section" id="workflow">
+    <div class="container workflow">
+      <div class="workflow-head">
+        <span class="eyebrow">The workflow</span>
+        <h2 class="h2">From raw artifacts to a verdict you can defend.</h2>
+        <p class="lede">Six stages, one run model. Every stage is deterministic, and every output points back to its source.</p>
+        <a class="btn ghost" href="features.html">See all 14 surfaces <span class="arrow">&#8594;</span></a>
+      </div>
+
+      <div class="workflow-steps">
+        <article class="workflow-step reveal">
+          <div class="step-num">01</div>
+          <div class="step-body">
+            <h3>Ingest</h3>
+            <p>Drop a run directory or stream a live log. Logs, STA reports, QoR, metrics CSV, signoff reports and SDC are detected by content, decompressed, and parsed off the main thread.</p>
+            <div class="step-tags"><span class="tag">OpenROAD</span><span class="tag">PrimeTime</span><span class="tag">Tempus</span><span class="tag">Genus</span><span class="tag">Innovus</span><span class="tag">Calibre</span><span class="tag">.gz</span></div>
+            <div class="step-diagram" aria-hidden="true">
+              <svg viewBox="0 0 320 64" fill="none">
+                <path d="M6 16h58M6 32h58M6 48h58" stroke="currentColor" stroke-opacity=".45" stroke-width="1"/>
+                <path d="M64 32h34" stroke="currentColor" stroke-width="1"/>
+                <path d="M92 26l8 6-8 6" stroke="currentColor" stroke-width="1"/>
+                <rect x="104" y="12" width="94" height="40" rx="6" stroke="currentColor" stroke-width="1"/>
+                <text x="151" y="36" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="9">PARSE</text>
+                <path d="M198 32h34" stroke="currentColor" stroke-width="1"/>
+                <path d="M226 26l8 6-8 6" stroke="currentColor" stroke-width="1"/>
+                <rect x="238" y="18" width="76" height="28" rx="4" stroke="currentColor" stroke-width="1" stroke-opacity=".6"/>
+                <text x="276" y="35" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="9">RUN</text>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        <article class="workflow-step reveal">
+          <div class="step-num">02</div>
+          <div class="step-body">
+            <h3>Normalize</h3>
+            <p>Everything becomes one Run: Project, Design, Block (BLOCK or TOP), Run. Issues, timing paths and clock domains get stable identities, so the same problem is the same row across runs.</p>
+            <div class="step-tags"><span class="tag">stable keys</span><span class="tag">provenance</span><span class="tag">no fabrication</span></div>
+            <div class="step-diagram" aria-hidden="true">
+              <svg viewBox="0 0 320 64" fill="none">
+                <rect x="8" y="38" width="88" height="16" rx="3" stroke="currentColor" stroke-opacity=".35"/>
+                <rect x="20" y="26" width="88" height="16" rx="3" stroke="currentColor" stroke-opacity=".6"/>
+                <rect x="32" y="14" width="88" height="16" rx="3" stroke="currentColor"/>
+                <path d="M132 32h38" stroke="currentColor" stroke-width="1"/>
+                <path d="M162 26l8 6-8 6" stroke="currentColor" stroke-width="1"/>
+                <rect x="178" y="14" width="134" height="36" rx="6" stroke="currentColor" stroke-width="1"/>
+                <text x="245" y="30" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="8">PROJECT / DESIGN</text>
+                <text x="245" y="42" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="8">BLOCK / RUN</text>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        <article class="workflow-step reveal">
+          <div class="step-num">03</div>
+          <div class="step-body">
+            <h3>Compare</h3>
+            <p>A vs B is not a diff of text. It is new, fixed and remaining issues, per-metric deltas with direction, per-path slack comparison, and correlation that links a physical change to a timing symptom.</p>
+            <div class="step-tags"><span class="tag">regression class</span><span class="tag">path diff</span><span class="tag">correlation</span></div>
+            <div class="step-diagram" aria-hidden="true">
+              <svg viewBox="0 0 320 64" fill="none">
+                <rect x="10" y="12" width="70" height="40" rx="4" stroke="currentColor" stroke-opacity=".55"/>
+                <text x="45" y="36" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="9">A</text>
+                <rect x="96" y="12" width="70" height="40" rx="4" stroke="currentColor" stroke-opacity=".55"/>
+                <text x="131" y="36" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="9">B</text>
+                <path d="M172 32h22" stroke="currentColor" stroke-width="1"/>
+                <path d="M188 26l8 6-8 6" stroke="currentColor" stroke-width="1"/>
+                <path d="M212 20h96M212 32h72M212 44h84" stroke="currentColor" stroke-width="1" stroke-opacity=".7"/>
+                <circle cx="214" cy="20" r="2" fill="currentColor"/>
+                <circle cx="214" cy="32" r="2" fill="currentColor"/>
+                <circle cx="214" cy="44" r="2" fill="currentColor"/>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        <article class="workflow-step reveal">
+          <div class="step-num">04</div>
+          <div class="step-body">
+            <h3>Gate</h3>
+            <p>Targets, baseline rules, waivers with owners and expiry, and a policy that decides what may be promoted. Every decision lands in an append-only audit log, with the gate evidence attached.</p>
+            <div class="step-tags"><span class="tag">PASS / FAIL</span><span class="tag">PASS_WITH_WARNINGS</span><span class="tag">INCOMPLETE</span><span class="tag">audit</span></div>
+            <div class="step-diagram" aria-hidden="true">
+              <svg viewBox="0 0 320 64" fill="none">
+                <path d="M30 8l22 8v16c0 12-9 20-22 24-13-4-22-12-22-24V16z" stroke="currentColor" stroke-width="1"/>
+                <path d="M22 32l7 7 14-15" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M76 20h56M76 32h44M76 44h62" stroke="currentColor" stroke-opacity=".5"/>
+                <path d="M150 20h14M150 32h10M150 44h16" stroke="currentColor" stroke-width="1.4"/>
+                <text x="176" y="36" fill="currentColor" font-family="monospace" font-size="8" opacity=".6">AUDIT LOG</text>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        <article class="workflow-step reveal">
+          <div class="step-num">05</div>
+          <div class="step-body">
+            <h3>Sign off</h3>
+            <p>Per-domain readiness from timing, physical, power and constraints evidence. Missing evidence is INCOMPLETE, never PASS. MCMM scenarios are preserved, not collapsed, and the review packet exports as HTML, Markdown or JSON.</p>
+            <div class="step-tags"><span class="tag">readiness</span><span class="tag">MCMM</span><span class="tag">coverage</span><span class="tag">export packet</span></div>
+            <div class="step-diagram" aria-hidden="true">
+              <svg viewBox="0 0 320 64" fill="none">
+                <rect x="8" y="10" width="150" height="44" rx="5" stroke="currentColor" stroke-opacity=".6"/>
+                <path d="M20 24l4 4 7-8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M40 24h56M20 36l4 4 7-8M40 36h56M20 48h8M40 48h44" stroke="currentColor" stroke-opacity=".55"/>
+                <rect x="178" y="18" width="60" height="28" rx="3" stroke="currentColor"/>
+                <text x="208" y="35" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="8">READY</text>
+                <rect x="248" y="18" width="60" height="28" rx="3" stroke="currentColor" stroke-opacity=".45"/>
+                <text x="278" y="35" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="8" opacity=".6">INCOMPLETE</text>
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        <article class="workflow-step reveal">
+          <div class="step-num">06</div>
+          <div class="step-body">
+            <h3>Automate</h3>
+            <p>Run it in CI with the upload, gate and experiment CLIs. Share it with a team through the zero-dependency server with RBAC, SSE and webhooks. Local when you want privacy, networked when you need history.</p>
+            <div class="step-tags"><span class="tag">upload-cli</span><span class="tag">gate-cli</span><span class="tag">experiment-cli</span><span class="tag">RBAC</span><span class="tag">SSE</span></div>
+            <div class="step-diagram" aria-hidden="true">
+              <svg viewBox="0 0 320 64" fill="none">
+                <rect x="8" y="10" width="170" height="44" rx="5" stroke="currentColor" stroke-opacity=".6"/>
+                <path d="M20 24l8 6-8 6" stroke="currentColor" stroke-width="1.2"/>
+                <path d="M34 36h48" stroke="currentColor" stroke-opacity=".6"/>
+                <path d="M20 46h96" stroke="currentColor" stroke-opacity=".35"/>
+                <path d="M196 32h28" stroke="currentColor" stroke-width="1"/>
+                <path d="M218 26l8 6-8 6" stroke="currentColor" stroke-width="1"/>
+                <circle cx="252" cy="32" r="16" stroke="currentColor" stroke-opacity=".6"/>
+                <path d="M252 16v-4M252 52v-4M236 32h-4M272 32h-4" stroke="currentColor" stroke-opacity=".45"/>
+                <text x="252" y="35" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="8">CI</text>
+              </svg>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule">
+
+  <!-- Evidence -->
+  <section class="section">
+    <div class="container split">
+      <div class="stack lg">
+        <span class="eyebrow">Evidence first</span>
+        <h2 class="h2">Missing is a valid answer.</h2>
+        <p class="lede">Most dashboards coerce an absent metric to zero and turn a missing report into a green check. VLSI Hub never does. A value exists only when an adapter actually saw it, and it carries the source type, the artifact and its precedence.</p>
+        <ul class="stack" style="list-style:none;gap:10px">
+          <li class="mono" style="font-size:12px;color:var(--muted)"><span class="accent">+</span> No synthetic fixtures in the workspace</li>
+          <li class="mono" style="font-size:12px;color:var(--muted)"><span class="accent">+</span> NOT_AVAILABLE and NOT_EVALUATED instead of 0</li>
+          <li class="mono" style="font-size:12px;color:var(--muted)"><span class="accent">+</span> Waivers carry owner, reason, expiry and audit</li>
+        </ul>
+      </div>
+      <div class="provenance reveal">
+        <div class="pv-head"><span>metricSources.qor.wns</span><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="pv-body">
+          <div>{</div>
+          <div>&nbsp;&nbsp;<span class="k">sourceType</span>: <span class="s">"qor_rpt"</span>,</div>
+          <div>&nbsp;&nbsp;<span class="k">sourceKind</span>: <span class="s">"qor-report"</span>,</div>
+          <div>&nbsp;&nbsp;<span class="k">sourceLevel</span>: <span class="n">6</span>,</div>
+          <div>&nbsp;&nbsp;<span class="k">sourceArtifactId</span>: <span class="s">"reports/synthesis/2-syn_sta.worst_slack.rpt"</span></div>
+          <div>}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real silicon teaser -->
+  <section class="section tight">
+    <div class="container">
+      <div class="teaser reveal">
+        <div class="stack lg">
+          <span class="eyebrow">Real silicon</span>
+          <h2 class="h2">Two views of one taped-out chip.</h2>
+          <p class="lede">Efabless Caravel on Sky130, block-level macro versus top-level wrapper, parsed from real OpenLane, OpenSTA, Magic and Netgen artifacts. No toy fixtures.</p>
+          <a class="text-link mono" style="font-size:12px;align-self:flex-start" href="real-silicon.html">See the Real Silicon Lab &#8594;</a>
+        </div>
+        <div class="mini-table" role="table" aria-label="Caravel block and top metrics">
+          <div class="row head" role="row"><span>Tier</span><span class="v">WNS</span><span class="v">DRC</span><span class="v">Ant</span><span class="v">Status</span></div>
+          <div class="row" role="row"><span>BLOCK user_proj_example</span><span class="v">7.790</span><span class="v">0</span><span class="v warn">3</span><span class="v bad">NOT READY</span></div>
+          <div class="row" role="row"><span>TOP user_project_wrapper</span><span class="v">7.160</span><span class="v">0</span><span class="v good">0</span><span class="v good">READY</span></div>
+          <div class="row" role="row"><span>IR drop (top)</span><span class="v" style="grid-column:span 3">0 V, limit 0.05 V</span><span class="v good">PASS</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benchmarks teaser -->
+  <section class="section tight">
+    <div class="container">
+      <div class="teaser reveal">
+        <div class="stack lg">
+          <span class="eyebrow">Benchmarks</span>
+          <h2 class="h2">Tested on a 123k-cell processor.</h2>
+          <p class="lede">A complete public OpenLane run, imported end to end: 235 MB of artifacts, 1,655 issues, 42 timing paths, every page exercised in a live browser.</p>
+          <a class="text-link mono" style="font-size:12px;align-self:flex-start" href="benchmarks.html">Read the benchmark report &#8594;</a>
+        </div>
+        <div class="grid-2" style="gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden">
+          <div class="stat" style="background:var(--panel);padding:22px"><span class="num"><span data-count="80.7" data-decimals="1">80.7</span><span class="mono" style="font-size:14px">s</span></span><span class="cap">Full-run ingest</span></div>
+          <div class="stat" style="background:var(--panel);padding:22px"><span class="num" data-count="124">124</span><span class="cap">Artifacts normalized</span></div>
+          <div class="stat" style="background:var(--panel);padding:22px"><span class="num" data-count="1655">1,655</span><span class="cap">Issues extracted</span></div>
+          <div class="stat" style="background:var(--panel);padding:22px"><span class="num" data-count="42">42</span><span class="cap">Timing paths</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature grid -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="head-copy">
+          <span class="eyebrow">Capabilities</span>
+          <h2 class="h2">One workspace for the whole signoff conversation.</h2>
+        </div>
+        <p class="lede">Fourteen surfaces built on the same run model, so a number seen in a chart is the same number in the gate, the cockpit and the export packet.</p>
+      </div>
+      <div class="grid-3">
+        <a class="card reveal" href="features.html">
+          <span class="card-num">01</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/><circle cx="20" cy="18" r="2"/></svg></span>
+          <h3>Multi-vendor ingestion</h3>
+          <p>Logs, timing, QoR, metrics CSV, signoff reports and SDC from OpenROAD, PrimeTime, Tempus, Genus, Innovus, Calibre and more.</p>
+        </a>
+        <a class="card reveal" href="features.html">
+          <span class="card-num">02</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 10v4M16 10v4"/></svg></span>
+          <h3>Block versus top</h3>
+          <p>One design, two hierarchy tiers. Macro-level and wrapper-level runs stay separated instead of polluting each other's numbers.</p>
+        </a>
+        <a class="card reveal" href="features.html">
+          <span class="card-num">03</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 4v10a4 4 0 0 0 4 4h8"/><path d="M6 12h6"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+          <h3>Comparison and correlation</h3>
+          <p>New, fixed and remaining issues, metric deltas with direction, path-level slack diffs, and rules that connect physical and timing symptoms.</p>
+        </a>
+        <a class="card reveal" href="features.html">
+          <span class="card-num">04</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg></span>
+          <h3>Signoff readiness</h3>
+          <p>Timing, physical, power and constraints evidence with PASS, FAIL, INCOMPLETE and NOT_EVALUATED, MCMM scenarios kept intact.</p>
+        </a>
+        <a class="card reveal" href="features.html">
+          <span class="card-num">05</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 12l4 4L12 8"/><path d="M13 12h7"/><path d="M13 6h7M13 18h7"/></svg></span>
+          <h3>Gates, waivers, audit</h3>
+          <p>Explicit targets and baseline rules, time-bound waivers with owners, a policy layer, and an append-only audit trail for every promotion.</p>
+        </a>
+        <a class="card reveal" href="features.html">
+          <span class="card-num">06</span>
+          <span class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span>
+          <h3>Team server and CI</h3>
+          <p>A zero-dependency Node backend with RBAC, SSE and webhooks, plus upload, gate and experiment CLIs for the compute farm.</p>
+        </a>
+      </div>
+      <div style="margin-top:22px"><a class="text-link mono" style="font-size:12px" href="features.html">All 14 surfaces, grouped by job &#8594;</a></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section tight">
+    <div class="container" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px;padding-top:clamp(40px,6vw,72px);padding-bottom:clamp(40px,6vw,72px)">
+      <h2 class="h2" style="max-width:16ch">Bring your next run.</h2>
+      <p class="lede" style="text-align:center">Start locally in the browser. Add the team server when you need shared history, RBAC and CI.</p>
+      <div class="cta-row" style="justify-content:center">
+        <a class="btn primary" href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Open the app <span class="arrow">&#8599;</span></a>
+        <a class="btn ghost" href="docs.html">Read the docs <span class="arrow">&#8594;</span></a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" stroke="#8ab4ff" stroke-width="1.4"/>
+            <circle cx="4" cy="6" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="6" r="1.5" fill="#8ab4ff"/>
+            <circle cx="4" cy="18" r="1.5" fill="#8ab4ff"/><circle cx="20" cy="18" r="1.5" fill="#8ab4ff"/>
+          </svg>
+          <span>VLSI Hub</span>
+        </a>
+        <p>Open-source EDA intelligence and signoff readiness for ASIC teams. Evidence first, never guessed.</p>
+        <div class="hero-meta"><span>MIT licensed</span><span>Local first</span><span>No AI in the foundation</span></div>
+      </div>
+      <div class="footer-col">
+        <div class="fc-title">Product</div>
+        <a href="features.html">Features</a>
+        <a href="real-silicon.html">Real Silicon</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="https://vlsi-hub.vercel.app" target="_blank" rel="noopener">Live app</a>
+      </div>
+      <div class="footer-col">
+        <div class="fc-title">Developers</div>
+        <a href="docs.html">Documentation</a>
+        <a href="https://github.com/RAMA-L7/vlsi-hub" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener">User guide</a>
+        <a href="https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md" target="_blank" rel="noopener">Architecture</a>
+      </div>
+      <div class="footer-col">
+        <div class="fc-title">Ecosystem</div>
+        <a href="https://github.com/RAMA-L7/rta-constraint-intelligence" target="_blank" rel="noopener">Rta Constraint Intelligence</a>
+        <a href="https://github.com/RAMA-L7/vlsi-multi-agent" target="_blank" rel="noopener">VLSI Multi-Agent</a>
+        <a href="about.html">About the project</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span data-year>2026</span> VLSI Hub. Built by RAMA-L7.</span>
+      <span>NOT_AVAILABLE is a valid answer<span class="dot">·</span>never invented</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js"></script>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<script type="module" src="assets/js/hero3d.js"></script>
+</body>
+</html>
