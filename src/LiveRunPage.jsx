@@ -735,7 +735,7 @@ export default function LiveRunPage({ liveScenarioId }) {
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".log,.rpt,.txt,.sdc,.def,.gz,.log.gz,.rpt.gz"
+        accept=".log,.rpt,.txt,.sdc,.csv,.errors,.warnings,.def,.gz,.log.gz,.rpt.gz"
         style={{ display: "none" }}
         onChange={(e) => {
           handleWorkerFiles(e.target.files);

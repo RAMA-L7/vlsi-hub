@@ -1,0 +1,4 @@
+Instance name, X location, Y location, Voltage
+u_core/u_reg_0, 10.5, 20.1, 1.80
+u_core/u_reg_1, 11.2, 21.4, 1.78
+u_core/u_macro, 40.0, 12.5, 1.74

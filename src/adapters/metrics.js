@@ -188,6 +188,7 @@ const PATTERNS = [
     re: [
       /Max(?:imum)?\s+(?:Static\s+|Dynamic\s+)?IR\s*Drop\s*[=:]\s*([\d.]+)\s*(mV|uV|µV|V|%)?/i,
       /Worst\s+(?:Static\s+|Dynamic\s+)?IR\s*Drop\s*[=:]\s*([\d.]+)\s*(mV|uV|µV|V|%)?/i,
+      /\bIR\s*[-\s]?drop(?:\s*\([^)]*\))?\s*[=:]\s*([\d.]+)\s*(mV|uV|µV|V|%)?/i,
     ] },
   { key: "signoff.effectiveResistance",
     re: [
@@ -853,11 +854,46 @@ export function extractOpenLaneMetricsCsv(text) {
   const drc = readNum("Magic_violations");
   if (drc) setMetric("physical", "drcViolations", drc.val, drc.raw);
 
-  const ant = readNum("net_antenna_violations");
+  // Antenna: explicit total first, then net/pin breakdown (never sum two
+  // different scopes into a fabricated number).
+  const ant = readNum("antenna_violations") || readNum("net_antenna_violations") || readNum("pin_antenna_violations");
   if (ant) setMetric("physical", "antennaViolations", ant.val, ant.raw);
 
+  // Routing violations by family (OpenROAD/TritonRoute).
+  const routeFamilies = [
+    ["tritonRoute_violations", "tritonRouteViolations"],
+    ["Short_violations", "shortViolations"],
+    ["MetSpc_violations", "metSpcViolations"],
+    ["OffGrid_violations", "offGridViolations"],
+    ["MinHole_violations", "minHoleViolations"],
+    ["Other_violations", "otherViolations"],
+  ];
+  for (const [column, key] of routeFamilies) {
+    const v = readNum(column);
+    if (v) setMetric("physical", key, v.val, v.raw);
+  }
+
+  const klayout = readNum("klayout_violations");
+  if (klayout) {
+    setMetric("physical", "klayoutViolations", klayout.val, klayout.raw);
+    setMetric("signoff", "drcViolations", klayout.val, klayout.raw);
+  }
+
+  const cvc = readNum("cvc_total_errors");
+  if (cvc) setMetric("signoff", "cvcViolations", cvc.val, cvc.raw);
+
   const lvs = readNum("lvs_total_errors");
-  if (lvs) setMetric("signoff", "lvsClean", lvs.val === 0, lvs.raw);
+  if (lvs) {
+    setMetric("signoff", "lvsClean", lvs.val === 0, lvs.raw);
+    setMetric("signoff", "lvsErrors", lvs.val, lvs.raw);
+  }
+
+  // IR drop: some OpenLane/PDN metric dumps expose it directly (mV when the
+  // column says so, V otherwise).
+  const irMv = readNum("ir_drop_mv") || readNum("irdrop_mv");
+  const irV = readNum("ir_drop") || readNum("irdrop") || readNum("power_grid_voltage_drop");
+  if (irMv) setMetric("signoff", "irDropMax", roundVal(irMv.val / 1000, 9), irMv.raw);
+  else if (irV) setMetric("signoff", "irDropMax", irV.val, irV.raw);
 
   const wns = readNum("spef_wns", { allowNeg: true }) || readNum("wns", { allowNeg: true });
   if (wns) setMetric("qor", "wns", wns.val, wns.raw);
@@ -865,7 +901,53 @@ export function extractOpenLaneMetricsCsv(text) {
   const tns = readNum("spef_tns", { allowNeg: true }) || readNum("tns", { allowNeg: true });
   if (tns) setMetric("qor", "tns", tns.val, tns.raw);
 
-  return { metrics, raw };
+  // Power per corner. The *_uW columns actually carry Watts in real OpenLane
+  // metrics.csv output, so convert W -> mW for dynamic power and W -> uW for
+  // leakage (the canonical units in this adapter).
+  const powerOf = (name, scale) => {
+    const p = readNum(name);
+    return p ? { val: roundVal(p.val * scale, 9), raw: p.raw } : undefined;
+  };
+  const corners = ["slowest", "typical", "fastest"];
+  for (const corner of corners) {
+    const label = corner[0].toUpperCase() + corner.slice(1);
+    const internal = powerOf(`power_${corner}_internal_uW`, 1000);
+    const switching = powerOf(`power_${corner}_switching_uW`, 1000);
+    const leakage = powerOf(`power_${corner}_leakage_uW`, 1e6);
+    if (internal) setMetric("qor", `power${label}InternalMw`, internal.val, internal.raw);
+    if (switching) setMetric("qor", `power${label}SwitchingMw`, switching.val, switching.raw);
+    if (leakage) setMetric("qor", `power${label}LeakageUw`, leakage.val, leakage.raw);
+    if (internal || switching) {
+      const dynamic = roundVal((internal ? internal.val : 0) + (switching ? switching.val : 0), 9);
+      setMetric("qor", `power${label}DynamicMw`, dynamic, String(dynamic));
+    }
+  }
+  const typicalDynamic = metrics.qor && metrics.qor.powerTypicalDynamicMw;
+  const typicalLeakage = metrics.qor && metrics.qor.powerTypicalLeakageUw;
+  if (typicalDynamic !== undefined) setMetric("qor", "dynamicPower", typicalDynamic, String(typicalDynamic));
+  if (typicalLeakage !== undefined) setMetric("qor", "leakagePower", typicalLeakage, String(typicalLeakage));
+
+  const runtime = col.get("total_runtime");
+  const durationSec = parseOpenLaneDuration(runtime);
+  if (durationSec !== undefined) {
+    setMetric("qor", "totalRuntimeSec", durationSec, runtime);
+    raw.total_runtime = runtime;
+  }
+
+  return { metrics, raw, durationSec };
+}
+
+/**
+ * OpenLane durations look like "0h22m55s0ms". Returns seconds, or undefined
+ * when the string carries no time component (never zero-fills).
+ */
+export function parseOpenLaneDuration(value) {
+  const s = String(value == null ? "" : value).trim();
+  if (!s) return undefined;
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?(?:(\d+)ms)?$/.exec(s);
+  if (!m || (!m[1] && !m[2] && !m[3] && !m[4])) return undefined;
+  const seconds = Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) + Number(m[4] || 0) / 1000;
+  return roundVal(seconds, 3);
 }
 
 export function detectMetricsCsv(content, filename = "") {
@@ -883,15 +965,16 @@ export function parseMetricsCsvContent(content, opts = {}) {
   const text = String(content || "");
   const det = detectMetricsCsv(text, (opts && opts.artifactName) || "");
   const tool = (opts && opts.toolHint) || det.tool || "openlane";
-  const { metrics, raw } = isOpenLaneMetricsCsv(text)
+  const parsed = isOpenLaneMetricsCsv(text)
     ? extractOpenLaneMetricsCsv(text)
     : { metrics: {}, raw: {} };
   return {
     tool,
     toolVersion: null,
     scenario: null,
-    metrics,
-    raw,
+    metrics: parsed.metrics,
+    raw: parsed.raw,
+    ...(parsed.durationSec !== undefined ? { durationSec: parsed.durationSec } : {}),
     issues: [],
     warnings: [],
   };

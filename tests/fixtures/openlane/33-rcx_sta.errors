@@ -1,0 +1,3 @@
+[ERROR]: No clock defined for path group clk_dco
+[ERROR]: Setup check failed on u_core/reg_12/D (slack -0.42)
+    clocked by clk_dco, required 3.20, arrival 3.62

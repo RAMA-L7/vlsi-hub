@@ -189,8 +189,8 @@ export function DropZone({
   onFiles,
   multiple = false,
   label = "Drop your EDA file here or click to browse",
-  accept = ".log,.rpt,.txt,.gz",
-  hint = "Supports DC, Genus, PrimeTime, Tempus, ICC2, Innovus (.log, .rpt, .txt, .gz)",
+  accept = ".log,.rpt,.txt,.csv,.sdc,.errors,.warnings,.gz",
+  hint = "Supports DC, Genus, PrimeTime, Tempus, ICC2, Innovus, OpenLane (.log, .rpt, .txt, .csv, .sdc, .errors, .warnings, .gz)",
   progressText = "",
 }) {
   const [drag, setDrag] = useState(false);

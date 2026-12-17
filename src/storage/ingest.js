@@ -110,6 +110,7 @@ export async function ingestRun(input) {
   });
   const scenarios = [];
   const seen = new Set();
+  let durationSec = input.durationSec;
 
   for (const file of files) {
     const name = file.name || "artifact";
@@ -119,6 +120,9 @@ export async function ingestRun(input) {
     const type = det.type || inferType(effectiveName) || "log";
     const fileTool = input.tool || det.tool || undefined;
     const artifact = parseArtifact({ type, content: text, toolHint: fileTool, artifactName: name });
+    if (durationSec === undefined && artifact && typeof artifact.durationSec === "number") {
+      durationSec = artifact.durationSec;
+    }
     if (!tool && det.tool) tool = det.tool;
     parsed.push({ name, type, content: file.content ?? text, artifact });
 
@@ -183,7 +187,7 @@ export async function ingestRun(input) {
     tool: tool || "unknown",
     toolVersion: input.toolVersion,
     startedAt: input.startedAt,
-    durationSec: input.durationSec,
+    durationSec,
     status: input.status || "completed",
     tags: input.tags || [],
     notes: input.notes,

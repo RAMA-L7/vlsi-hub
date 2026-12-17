@@ -807,6 +807,7 @@ export class FileStore {
     });
 
     const parsedFiles = [];
+    let parsedDurationSec;
     const scenarios = Array.isArray(runPayload.scenarios) ? [...runPayload.scenarios] : [];
     const seenScenarios = new Set(scenarios.map((s) => String(s && s.name ? s.name : "").toUpperCase()).filter(Boolean));
     let detectedTool = input.tool || runPayload.tool || null;
@@ -835,6 +836,9 @@ export class FileStore {
       if (!merged.filename) merged.filename = name;
 
       if (artifactParsed) {
+        if (parsedDurationSec === undefined && typeof artifactParsed.durationSec === "number") {
+          parsedDurationSec = artifactParsed.durationSec;
+        }
         const norm = normalizeRun(artifactParsed, {
           filename: name,
           tool: fileTool || artifactParsed.tool || "unknown",
@@ -886,7 +890,7 @@ export class FileStore {
       tool,
       toolVersion: input.toolVersion ?? runPayload.toolVersion,
       startedAt: input.startedAt ?? runPayload.startedAt,
-      durationSec: input.durationSec ?? runPayload.durationSec,
+      durationSec: input.durationSec ?? runPayload.durationSec ?? parsedDurationSec,
       status: input.status || runPayload.status || "completed",
       tags: Array.isArray(input.tags) ? input.tags : (Array.isArray(runPayload.tags) ? runPayload.tags : []),
       notes: input.notes ?? runPayload.notes,

@@ -347,7 +347,10 @@ test("parseSdcContent: forward-to-Rta envelope, no constraint logic", () => {
   assert.equal(r.forwardToRta, true);
   assert.equal(r.payload.source, "sdc");
   assert.deepEqual(r.issues, []);
-  assert.deepEqual(r.metrics, {});
+  // The clock period is evidence for the Timing Viewer / clock-domain merge;
+  // no constraint analysis is performed here.
+  assert.deepEqual(r.metrics, { physical: { clockPeriod: 10 } });
+  assert.deepEqual(r.clockDomains, [{ name: "clk", period: 10, source: "sdc" }]);
 });
 
 test("parseSdcContent: flags non-SDC content as a warning, still forwards", () => {

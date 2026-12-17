@@ -338,9 +338,9 @@ function ImportDialog({ project, design, block, onClose, onImported }) {
         <div onClick={() => fileInputRef.current.click()}
           style={{ border:"2px dashed #cbd5e1", borderRadius:10, padding:"18px", textAlign:"center", cursor:"pointer", background:"#f9fafb", marginBottom:10 }}>
           <Upload size={18} color="#9ca3af" style={{ marginBottom:4 }}/>
-          <div style={{ fontSize:12, fontWeight:600, color:"#374151" }}>Click to add EDA files (.log .rpt .txt .sdc)</div>
-          <div style={{ fontSize:10, color:"#9ca3af", marginTop:2 }}>Auto-detected: DC, Genus, PrimeTime, ICC2, Innovus</div>
-          <input ref={fileInputRef} type="file" multiple accept=".log,.rpt,.txt,.sdc"
+          <div style={{ fontSize:12, fontWeight:600, color:"#374151" }}>Click to add EDA files (.log .rpt .txt .csv .sdc .errors .warnings)</div>
+          <div style={{ fontSize:10, color:"#9ca3af", marginTop:2 }}>Auto-detected: DC, Genus, PrimeTime, ICC2, Innovus, OpenLane</div>
+          <input ref={fileInputRef} type="file" multiple accept=".log,.rpt,.txt,.csv,.sdc,.errors,.warnings"
             style={{ display:"none" }}
             onChange={(e) => { pick(Array.from(e.target.files)); e.target.value=""; }}/>
         </div>

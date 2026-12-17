@@ -21,8 +21,8 @@ import { normalizeRun } from "../src/analysis/comparison/normalizeRun.js";
 import { mergeRun, emptyRun } from "../src/ingestion/live/liveRun.js";
 import { metricSourceMeta, sourceLevel } from "../src/ingestion/live/sourcePrecedence.js";
 
-const SUPPORTED_EXTS = new Set([".log", ".rpt", ".txt", ".sdc", ".csv", ".gz"]);
-const INNER_EXTS = new Set([".log", ".rpt", ".txt", ".sdc", ".csv"]);
+const SUPPORTED_EXTS = new Set([".log", ".rpt", ".txt", ".sdc", ".csv", ".errors", ".warnings", ".gz"]);
+const INNER_EXTS = new Set([".log", ".rpt", ".txt", ".sdc", ".csv", ".errors", ".warnings"]);
 
 function guessStage(tool) {
   const t = String(tool || "").toLowerCase();
@@ -180,6 +180,7 @@ export function buildRunFromDir(dir, options = {}) {
   const seenScenarios = new Set();
   const artifacts = [];
   const uploadFiles = [];
+  let detectedDurationSec;
 
   for (const f of files) {
     const item = readArtifactContent(f);
@@ -203,6 +204,9 @@ export function buildRunFromDir(dir, options = {}) {
     if (!merged.filename) merged.filename = item.effectiveName;
 
     if (parsed) {
+      if (detectedDurationSec === undefined && typeof parsed.durationSec === "number") {
+        detectedDurationSec = parsed.durationSec;
+      }
       const norm = normalizeRun(parsed, {
         filename: item.effectiveName,
         tool: fileTool || parsed.tool || "unknown",
@@ -254,6 +258,7 @@ export function buildRunFromDir(dir, options = {}) {
     ...merged,
     tool: finalTool,
     stage: finalStage,
+    ...(detectedDurationSec !== undefined ? { durationSec: detectedDurationSec } : {}),
     artifacts,
   };
   if (scenarios.length) run.scenarios = scenarios;

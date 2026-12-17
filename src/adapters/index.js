@@ -127,7 +127,8 @@ export function inferType(filename = "") {
   if (ext === "sdc") return "sdc";
   if (ext === "rpt") return "timing_rpt";
   if (ext === "csv") return "metrics";
-  if (ext === "log" || ext === "txt") return "log";
+  // OpenLane per-step .errors / .warnings files are plain text logs.
+  if (ext === "log" || ext === "txt" || ext === "errors" || ext === "warnings") return "log";
   return null;
 }
 
