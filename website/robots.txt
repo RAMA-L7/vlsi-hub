@@ -1,0 +1,25 @@
+# VLSI Hub - https://rama-l7.github.io/vlsi-hub/
+# Explicit crawler allowlist for search and AI answer engines.
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://rama-l7.github.io/vlsi-hub/sitemap.xml

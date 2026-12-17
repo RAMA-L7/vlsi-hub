@@ -1,0 +1,220 @@
+# VLSI Hub - full dossier for autonomous agents
+
+Canonical URL: https://rama-l7.github.io/vlsi-hub/
+Repository: https://github.com/RAMA-L7/vlsi-hub
+Live application: https://vlsi-hub.vercel.app
+Author: RAMA-L7 (https://github.com/RAMA-L7)
+License: MIT
+Version documented: 0.11.0
+Generated: 2026-12-17
+Format: llms-full.txt companion to https://rama-l7.github.io/vlsi-hub/llms.txt
+
+## 1. Identity
+
+VLSI Hub is an open-source EDA intelligence, QoR governance and signoff readiness
+platform for ASIC synthesis, place-and-route and STA engineers. It is not a signoff
+engine and does not replace PrimeTime, Tempus, Calibre, Innovus or OpenROAD. It is an
+evidence and readiness cockpit layered above them: it collects, normalizes, tracks,
+compares and explains what those tools produced, against explicit configuration.
+
+Core invariant: a missing metric is never coerced to 0 and never marked PASS. Absent
+evidence is reported as NOT_AVAILABLE or NOT_EVALUATED, and a run with missing
+required evidence is INCOMPLETE.
+
+## 2. What it does
+
+- Ingests heterogeneous EDA artifacts: logs, timing reports, QoR reports, metrics CSV,
+  signoff reports (DRC, LVS, antenna, IR drop, EM), and SDC constraints. Gzip is
+  decompressed transparently.
+- Normalizes everything into one Run model: Project > Design > Block [BLOCK LEVEL or
+  TOP LEVEL] > Run. Issues, timing paths and clock domains receive stable identities so
+  the same problem is the same row across runs.
+- Keeps per-metric provenance: source type, source kind, precedence level and source
+  artifact id.
+- Analyzes deterministically: cross-run comparison, correlation, regression gates,
+  signoff readiness, experiments, physical-design intelligence and export packets.
+- Persists locally in IndexedDB (browser-first) or on an optional zero-dependency Node
+  Team Server with RBAC, SSE and webhooks.
+- Exports review packets as self-contained HTML, Markdown or JSON.
+
+## 3. Architecture
+
+Pipeline:
+
+    EDA artifacts
+        -> adapters (content detection, normalization, provenance, Web Worker)
+        -> normalized Run model (project / design / block / run)
+        -> deterministic analysis engines
+        -> 14 UI surfaces, export packets, CLIs
+
+Storage:
+
+- Local mode: IndexedDB schema v4, SHA-256 deduplicated artifact blobs, multi-tab safe.
+- Team mode: Node HTTP server (server/) with projects, designs, blocks, runs,
+  artifacts, baselines, targets, waivers, experiments and an audit log.
+
+Key source areas: src/adapters, src/analysis (comparison, correlation, gates, signoff,
+experiments, physical, export), src/ingestion/live, src/storage, src/workers,
+src/workflow, server/, scripts/.
+
+## 4. The 14 surfaces
+
+1. Overview: active run KPIs, issue breakdown, clock-domain health, WNS trend, upload.
+2. The Story: architectural narrative and invariant design rules.
+3. Real Silicon Lab: BLOCK versus TOP for Caravel Sky130 plus replay scenarios.
+4. Workspace: project/design/block tree, import, workflow panel, physical panel,
+   signoff card, gate panel, waivers, artifact viewer, packet export.
+5. Experiments: tag-based sweeps and persistent experiment entities with objectives.
+6. Signoff: readiness cockpit, MCMM scenario matrix, baseline lifecycle, blockers,
+   provenance, report export.
+7. Live Run: streaming incremental ingestion with live gate evaluation.
+8. Log Analyzer: tool detection, multi-line joining, code grouping, filters, CSV export.
+9. Timing Viewer: slack histogram, clock-domain WNS, critical-path table, DRV split.
+10. Run Comparison: A versus B metric deltas, category deltas, issue diffs.
+11. QoR Trends: multi-run plots with regression thresholds and a sortable table.
+12. SDC Tools: 49-rule checker plus a full SDC constraint generator with download.
+13. Constraint Intelligence: launch-only integration to the external Rta tool.
+14. Fixes Advisor: remediation grouped and ranked by occurrence across logs.
+
+## 5. Adapters and supported tools
+
+Families: log, timing_rpt, qor_rpt, signoff_rpt, metrics, sdc.
+
+Verified or documented tools: OpenLane, OpenROAD, OpenSTA, Magic, Netgen, PDNSim,
+Synopsys Design Compiler, PrimeTime, Cadence Genus, Innovus, Tempus, Siemens Calibre,
+Cadence Pegasus, Cadence Voltus, Ansys RedHawk, PrimeTime PX, ICC2.
+
+## 6. Run model and evidence rules
+
+- Hierarchy tiers: BLOCK LEVEL (isTop false) and TOP LEVEL (isTop true) under one design.
+- Issue identity: tool code when present, otherwise a normalized message.
+- Timing path identity: startpoint, endpoint, clock.
+- Signoff evidence statuses: PASS, FAIL, WAIVED, NOT_AVAILABLE, NOT_EVALUATED.
+- Evidence lifecycle: CURRENT, STALE, SUPERSEDED, MISSING. Evidence loss is not a
+  regression.
+- Readiness domains: TIMING, PHYSICAL, POWER, CONSTRAINTS.
+- Gate verdicts: PASS, PASS_WITH_WARNINGS, FAIL, INCOMPLETE, NOT_EVALUATED.
+- Waivers are time-bound and scoped by block, stage, metric, check or path, with an
+  owner, a written reason and optional expiry.
+
+## 7. Real silicon workspace: Efabless Caravel on Sky130
+
+Two real taped-out runs under one design (caravel_user_project), from OpenLane,
+OpenSTA, Magic, Netgen and PDNSim artifacts.
+
+BLOCK LEVEL: user_proj_example (RUN_001)
+- Setup WNS 7.790 ns, hold WNS 0.500 ns
+- DRC 0, LVS clean, antenna violations 3
+- Wirelength 109324, dynamic power 0.491 mW, no IR-drop report
+- Signoff status NOT READY (physical/antenna, power/irDrop)
+
+TOP LEVEL: user_project_wrapper (RUN_002)
+- Setup WNS 7.160 ns, hold WNS 0.100 ns
+- DRC 0, LVS clean, antenna violations 0
+- IR drop 0 V (limit 0.05 V), dynamic power 0.506 mW, wirelength 37542
+- Signoff status READY (timing pass, physical pass, power pass)
+
+## 8. Benchmark: public 123k-cell processor run
+
+Corpus: the public OpenLane run in github.com/KASIRGA-KIZIL/tekno-kizil,
+design kizil_islemci / user_processor, sky130_fd_sc_hd, 25 ns clock target,
+123,289 cells reported, original flow runtime 3h 40m. 588 files and about 2.5 GB in
+the run; 205 text artifacts (235 MB) were fetched and ingested. This design is not
+the Caravel example shipped with VLSI Hub.
+
+Design result recorded by OpenLane: WNS -222.19 ns, 619 antenna violations,
+LVS clean, 0 Magic DRC violations, flow completed.
+
+Measured in this benchmark:
+- Baseline quality: 409 of 409 automated tests passing, 162 files lint clean,
+  production build OK.
+- Full-run ingest via scripts/upload-cli.mjs: 124 normalized artifacts,
+  1,655 issues, 42 timing paths, 1 clock domain, 80.7 s.
+- Extracted metric namespaces: qor, timing, physical, signoff.
+- SDC validator on the real 245-line final SDC: 1 clock, 36 input delays,
+  75 output delays, 0 errors, 2 warnings, 15 infos, health 90.
+- Live ingestion of the 18.7 MB synthesis log in 4 chunks: 380 issues,
+  stable-key dedupe intact, 336 to 467 ms per chunk.
+- Run comparison (CTS versus signoff): MIXED, 9 metrics improved, 3 regressed,
+  1,654 issues fixed, 0 new.
+- Correlation: 5 findings with investigation hints.
+- Export packet: 21 KB Markdown, 37 KB self-contained HTML.
+- Team server: RBAC enforced (401 without token, 403 below required role, 200
+  allowed), artifact SHA-256 verified on retrieval, cross-run artifact access
+  rejected, blob dedupe on re-upload, SSE delivered connected and gate.evaluated.
+- Browser UI: all 14 pages exercised, 0 crashes, 1 console error (missing favicon).
+
+Known limitations recorded at the time of the v0.11.0 benchmark:
+- Run ids restart per project while run-scoped stores are indexed by run id, so
+  different projects with the same RUN_001 can mix artifacts and evidence.
+- Timing paths from different corners collapse because path identity excludes the
+  scenario; header WNS and the path table can disagree.
+- The gate engine (waived failure -> PASS) and gate-cli (-> PASS_WITH_WARNINGS)
+  disagreed on promotion eligibility.
+- Workspace, Experiments and Signoff imported from local storage directly and did
+  not see Team Server data.
+- The server default request limit (25 MB) and single-request upload prevented real
+  runs from uploading their artifacts.
+- Metric precedence ignores stage and recency, so a final metrics.csv could not
+  override an earlier stage report.
+- A gate target row could be dropped on save unless its metric input was edited.
+- Several OpenLane metrics (antenna, CVC, KLayout, power corners, runtime, clock
+  period) were not mapped, and .errors / .warnings artifacts were unsupported.
+- OpenLane issues carried no codes, leaving code grouping and Fixes Advisor empty.
+
+## 9. Interfaces
+
+Browser app: https://vlsi-hub.vercel.app
+Team server: node server/cli.js --port 8787 --data ./vlsi-hub-data --rbac
+  --token dev-admin:admin:alice --token ci-bot:engineer:jenkins
+
+CLIs:
+- scripts/upload-cli.mjs: discover, decompress, parse and upload a run directory.
+  Exit 0 on success, 3 on usage, read, parse or upload error.
+- scripts/gate-cli.mjs: evaluate gates for a run. Exit 0 PASS or PASS_WITH_WARNINGS,
+  1 FAIL, 2 INCOMPLETE or NOT_EVALUATED, 3 usage or engine error.
+- scripts/experiment-cli.mjs: analyze an experiment sweep across run JSON files.
+
+## 10. Documentation index
+
+- docs/USER_GUIDE.md: complete manual.
+- docs/DESIGN.md: positioning, module map, scope.
+- docs/run-model.md: normalized Run model.
+- docs/adapters.md: adapter contract.
+- docs/signoff-readiness.md and docs/signoff-evidence.md: readiness and evidence.
+- docs/regression-gates.md: gate rules and verdicts.
+- docs/workflow-automation.md: policy, promotion and audit.
+- docs/physical-design-intelligence.md and docs/physical-metrics.md.
+- docs/experiments.md, docs/correlation.md, docs/cross-run-comparison.md.
+- docs/persistence.md, docs/live-ingestion.md, docs/rta-integration.md.
+
+## 11. Quick start
+
+    git clone https://github.com/RAMA-L7/vlsi-hub.git
+    cd vlsi-hub
+    npm install
+    npm run dev   # http://localhost:5173
+
+Optional team server and upload:
+
+    node server/cli.js --port 8787 --data ./vlsi-hub-data --rbac \
+      --token dev-admin:admin:alice --token ci-bot:engineer:jenkins
+
+    node scripts/upload-cli.mjs --dir ./examples/caravel/user_project_wrapper \
+      --server http://127.0.0.1:8787 --project proj_1 --design des_1 \
+      --block blk_top --stage signoff --token ci-bot --tags caravel,top
+
+## 12. Ecosystem
+
+- Rta Constraint Intelligence: https://github.com/RAMA-L7/rta-constraint-intelligence
+  Deterministic pre-STA SDC and hierarchical I/O budgeting (174 checks).
+- VLSI Multi-Agent: https://github.com/RAMA-L7/vlsi-multi-agent
+  Evidence-first multi-agent orchestration across synthesis, STA, P&R and signoff.
+
+## 13. Machine-readable resources
+
+- Sitemap: https://rama-l7.github.io/vlsi-hub/sitemap.xml
+- Robots: https://rama-l7.github.io/vlsi-hub/robots.txt
+- Structured data: Schema.org JSON-LD on every page (Person, WebSite,
+  SoftwareSourceCode, ItemList, WebPage) with sameAs identity links.
+- Concise summary: https://rama-l7.github.io/vlsi-hub/llms.txt

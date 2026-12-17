@@ -1,0 +1,37 @@
+# VLSI Hub
+
+> Open-source EDA intelligence and signoff readiness for ASIC teams. One normalized run model for multi-vendor logs, timing, QoR, physical and signoff reports, with provenance for every metric.
+
+VLSI Hub is a browser-first React application with an optional zero-dependency Node team server. It ingests EDA artifacts from OpenROAD, OpenSTA, PrimeTime, Tempus, Design Compiler, Genus, Innovus, Calibre, Pegasus, Voltus and RedHawk, normalizes them into a Project > Design > Block (BLOCK or TOP) > Run model, and analyzes them with deterministic engines: run comparison, correlation, regression gates, signoff readiness, experiments and physical-design intelligence.
+
+It never fabricates a metric: missing evidence stays NOT_AVAILABLE or NOT_EVALUATED, never 0 and never PASS.
+
+- Website: https://rama-l7.github.io/vlsi-hub/
+- Live app: https://vlsi-hub.vercel.app
+- Source: https://github.com/RAMA-L7/vlsi-hub
+- License: MIT (RAMA-L7)
+
+## Documentation
+- [User Guide](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/USER_GUIDE.md): every page, control and workflow modal, click by click.
+- [Design and Architecture](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/DESIGN.md): positioning, module map and scope.
+- [Run Model](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/run-model.md): the backbone data model, identities and hierarchy.
+- [Adapters](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/adapters.md): supported formats and how to add a new tool.
+- [Signoff Readiness](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/signoff-readiness.md): domains, evidence statuses and classification.
+- [Regression Gates](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/regression-gates.md): targets, baseline rules, verdicts and exit codes.
+- [Workflow and Policy](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/workflow-automation.md): baseline promotion, override and audit.
+- [Physical Intelligence](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/physical-design-intelligence.md): stage relevance, classification and correlation.
+- [Live Ingestion](https://github.com/RAMA-L7/vlsi-hub/blob/main/docs/live-ingestion.md): watcher, capability model and append detection.
+
+## Site pages
+- [Home](https://rama-l7.github.io/vlsi-hub/): the workflow story in six stages.
+- [Features](https://rama-l7.github.io/vlsi-hub/features.html): all 14 surfaces grouped by job.
+- [Real Silicon](https://rama-l7.github.io/vlsi-hub/real-silicon.html): Efabless Caravel Sky130, BLOCK versus TOP.
+- [Benchmarks](https://rama-l7.github.io/vlsi-hub/benchmarks.html): a public 123k-cell OpenLane processor run, measured end to end.
+- [Docs](https://rama-l7.github.io/vlsi-hub/docs.html): quick start, architecture and reading map.
+- [About](https://rama-l7.github.io/vlsi-hub/about.html): principles, stack, author and ecosystem.
+
+## Optional
+- [Full dossier](https://rama-l7.github.io/vlsi-hub/llms-full.txt): structured detail for autonomous agents: architecture, metrics, benchmark record and known limitations.
+- [Sitemap](https://rama-l7.github.io/vlsi-hub/sitemap.xml)
+- [Ecosystem: Rta Constraint Intelligence](https://github.com/RAMA-L7/rta-constraint-intelligence)
+- [Ecosystem: VLSI Multi-Agent](https://github.com/RAMA-L7/vlsi-multi-agent)
