@@ -36,7 +36,7 @@ export function createServer(options = {}) {
     corsOrigin: options.corsOrigin || "*",
     maxBodyBytes: options.maxBodyBytes ?? 25 * 1024 * 1024,
     maxFileBytes: options.maxFileBytes ?? 2 * 1024 * 1024 * 1024,
-    version: options.version || "0.11.0",
+    version: options.version || "0.12.0",
   });
 
   const server = http.createServer((req, res) => {

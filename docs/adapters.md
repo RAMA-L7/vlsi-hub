@@ -226,3 +226,18 @@ are not installed on the dev machine).
 Two invariants hold across every fixture and unit case:
 - never throws on malformed/empty/binary-ish input;
 - metrics and delay splits stay `undefined` when the source does not provide them.
+## 10. OpenLane / OpenROAD evidence (v0.12)
+
+`metrics.csv` maps the real OpenLane columns: `antenna_violations` (or the
+net/pin breakdown), `lvs_total_errors` (boolean clean + raw count),
+`cvc_total_errors`, `klayout_violations`, `tritonRoute_violations` and the
+short/metspc/offgrid/minhole/other families, the slowest/typical/fastest
+internal/switching/leakage power columns (W converted to mW/uW), and
+`total_runtime` (parsed into `durationSec`). `-1` means not reported and stays
+`undefined`.
+
+Per-step `.errors` and `.warnings` files are accepted as logs. SDC files expose
+`create_clock -period` as clock domains (and `physical.clockPeriod`); no
+constraint analysis is performed. OpenROAD `[LEVEL TOOL-CODE]` lines hoist the
+tool code, and unknown messages fall back to the normalized message for
+grouping.

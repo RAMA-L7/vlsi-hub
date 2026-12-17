@@ -440,3 +440,11 @@ phase, not built here):** automated gate-driven actions (auto-mark-fail/auto-
 revert), a physical report adapter (which would occupy the reserved
 `physical_rpt` precedence level 4), and CI integration docs wiring the CLI into
 real pipeline runners.
+## 37. Waiver semantics (one verdict everywhere)
+
+A waived blocking failure is `PASS_WITH_WARNINGS`, never a clean `PASS`.
+`classifyGate` (engine), `applyWaiversToGateReport` (CLI), the Team Server gate
+status and the UI all use that one verdict. Promotion is a separate policy
+decision: `baselineEligibility` blocks `PASS_WITH_WARNINGS` unless
+`allowPassWithWarnings` is explicitly enabled. Waived results keep their waiver
+owner, reason and expiry; they are never counted as passed gates.

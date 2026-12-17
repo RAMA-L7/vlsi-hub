@@ -290,3 +290,10 @@ can never be promoted there).
 promotion always creates an audit event; an override always records a non-empty
 reason (when required); same inputs → same decision; unchanged gate status never
 re-audits.
+## Waived runs and promotion (v0.12)
+
+A waived blocking failure yields gate status `PASS_WITH_WARNINGS`. The default
+policy still blocks promotion; enable `allowPassWithWarnings` (or use an
+override with a non-empty reason) when waived runs are intentionally
+promotable. This is the same decision in the UI, the Team Server and
+`scripts/gate-cli.mjs`.

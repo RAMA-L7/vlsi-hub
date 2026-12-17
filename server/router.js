@@ -229,7 +229,7 @@ export function createRouter({
   corsOrigin = "*",
   maxBodyBytes = 25 * 1024 * 1024,
   maxFileBytes = 2 * 1024 * 1024 * 1024,
-  version = "0.11.0",
+  version = "0.12.0",
 } = {}) {
   const corsHeaders = {
     "Access-Control-Allow-Origin": corsOrigin,

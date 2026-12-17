@@ -175,3 +175,10 @@ current evidence `SUPERSEDED` until re-analysis. The cockpit never claims
 - Constraints are external (Ṛta, launch-only) - constraint readiness is never
   fabricated.
 - Thresholds/limits are design-specific policy; the defaults invent none.
+## OpenLane evidence coverage (v0.12)
+
+Antenna counts now come from OpenLane `metrics.csv` (and the antenna report),
+and IR drop from PDNSim CSVs or explicit IR-drop lines. A check with real
+evidence is evaluated (PASS/FAIL) instead of `NOT_AVAILABLE`; `NOT_AVAILABLE`
+remains reserved for genuinely missing evidence. Clock period from the final
+SDC is shown with the timing viewer, not invented as a slack value.

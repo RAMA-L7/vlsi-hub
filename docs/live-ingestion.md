@@ -385,3 +385,17 @@ this live pipeline's normalized Runs + provenance; automated gate-driven actions
 (auto-mark-fail/revert) are out of scope. No expansion of the physical-design
 subsystem. Ṛta integration is unchanged - SDC artifacts are recorded as they
 change, but SDC analysis stays inside Ṛta and never inside the live engine.
+
+## Run identity and MCMM merge (v0.12)
+
+Timing path identity is `startpoint|endpoint|clock`, extended with the scenario
+when the report names one (and with `HOLD` for min paths). Single-corner data
+keeps its old key. Per-scenario WNS/TNS/NVP aggregate the path table and keep
+the more pessimistic header evidence (min for WNS/TNS, max for NVP), so a
+truncated table never hides a worse header and a header never hides worse
+paths. Top-level MCMM rollup is WNS = min across scenarios, TNS = sum.
+
+Metric precedence is stage-aware: a final-stage structured summary may correct
+an earlier summary report, but never replaces same-stage path-derived timing or
+a dedicated power report. Every metric keeps its source type, kind, level,
+artifact and stage in `metricSources`.

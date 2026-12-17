@@ -136,3 +136,9 @@ pip install -r requirements.txt
 streamlit run app.py
 # → http://localhost:8501
 ```
+
+## Large uploads
+
+Streamed artifact upload is independent of the JSON body limit. Configure:
+- server: `--max-body-bytes N`, `--max-file-bytes N` (or VLSI_HUB_MAX_BODY_BYTES / VLSI_HUB_MAX_FILE_BYTES)
+- upload CLI: `--max-request-bytes N`, `--retries N`, `--no-files` (metadata-only, provenance kept)

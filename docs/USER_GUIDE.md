@@ -1,6 +1,6 @@
 # VLSI Hub User Guide
 
-A practical, step-by-step guide to every feature, sidebar tab, workflow control, and CLI tool in **VLSI Hub (v0.11.0)**.
+A practical, step-by-step guide to every feature, sidebar tab, workflow control, and CLI tool in **VLSI Hub (v0.12.0)**.
 
 ---
 
@@ -260,3 +260,12 @@ For shared team workspaces or automated CI / compute-farm pipelines:
 - **Dark / Light Theme**: Toggle cleanly from the sidebar footer (`vlsi_hub_theme` persisted in `localStorage`).
 - **Multi-Tab IndexedDB Safety**: `Workspace -> Clear Local Data` clears all object stores cleanly (`clearAllStores`) and `openDB` handles `onversionchange`, preventing multi-tab IndexedDB deadlocks.
 - **Deduplicated Blobs & Pruning**: Artifact raw bytes are deduplicated by SHA-256 hash (`blobs` store), and orphaned blobs are reclaimed automatically when deleting runs or purging legacy fixtures.
+
+## 6. Review follow-up (v0.12)
+
+- Run labels now read hierarchy + stage + RUN_NNN, never the first artifact filename. The storage id is project-scoped, so two projects can both show RUN_001 safely.
+- Timing Viewer shows a Scenario column, per-scenario WNS/TNS/NVP, clock period from the SDC and elapsed time when the run reports it.
+- Log Analyzer "Group by code" uses a real code when present (including OpenROAD `[LEVEL TOOL-CODE]`), otherwise the normalized message. Fixes Advisor gets hints for known families.
+- Signoff baseline dropdown excludes the run currently being inspected.
+- Workspace, Experiments and Signoff read through the unified data source: switching between local and Team Server refreshes without a reload and never mixes their data.
+- Large runs upload in streamed chunks. Server flags: `--max-body-bytes` / `--max-file-bytes` (env `VLSI_HUB_MAX_BODY_BYTES` / `VLSI_HUB_MAX_FILE_BYTES`); CLI: `--max-request-bytes`, `--retries`, `--no-files`.

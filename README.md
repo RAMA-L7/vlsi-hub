@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://img.shields.io/badge/version-0.11.0-0f172a?style=for-the-badge" alt="version"/>
+<img src="https://img.shields.io/badge/version-0.12.0-0f172a?style=for-the-badge" alt="version"/>
 <img src="https://img.shields.io/badge/license-MIT-639922?style=for-the-badge" alt="license"/>
 <img src="https://img.shields.io/badge/React-18-378ADD?style=for-the-badge&logo=react&logoColor=white" alt="react"/>
 <img src="https://img.shields.io/badge/Vite-5-EF9F27?style=for-the-badge&logo=vite&logoColor=white" alt="vite"/>
@@ -226,6 +226,22 @@ node scripts/upload-cli.mjs --dir ./examples/caravel/user_project_wrapper \
 ```
 
 ---
+
+### Large runs (hundreds of MB)
+
+Uploads are streamed and chunked instead of one base64 JSON POST:
+
+```bash
+node scripts/upload-cli.mjs --dir ./my_run --server http://localhost:8787 \
+  --project <projectId> --design <designId> --block <blockId> --stage signoff \
+  --max-request-bytes 8388608 --retries 3
+```
+
+- `--no-files` still keeps every artifact provenance record (metadata only).
+- Server limits: `--max-body-bytes` / `--max-file-bytes` (or
+  `VLSI_HUB_MAX_BODY_BYTES` / `VLSI_HUB_MAX_FILE_BYTES`).
+- Progress and retries are printed to stderr; the final JSON summary stays on
+  stdout.
 
 ## Project Structure
 

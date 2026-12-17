@@ -1,6 +1,6 @@
 {
   "name": "vlsi-hub",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Open source EDA intelligence platform for synthesis engineers",
   "private": true,
   "type": "module",

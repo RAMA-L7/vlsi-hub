@@ -208,3 +208,17 @@ Gates: `npm test` (all suites) and `npm run build` must pass.
 - CI/regression gates, GitHub Actions, threshold alerts (future phase C).
 - Physical-design intelligence (future phase D).
 - No AI anywhere.
+
+## 15. Run identity (v5)
+
+Run sequences restart per project (`seq:<projectId>`), so a bare `RUN_001` is not
+unique. Stored run ids are project-scoped (`<projectId>::RUN_001`); `displayId`
+keeps the readable label for the UI. Every run-scoped store (artifacts, issues,
+paths, clockDomains, constraintResults) and every reference (baselines, waivers,
+experiments, workflow events, parentRunId/baselineRunId) uses the storage id.
+
+Schema v5 migrates existing IndexedDB and Team Server data in place: old ids are
+prefixed with their run's project id and all references are remapped. Records
+that were already overwritten by an old collision cannot be recovered, but no
+new cross-project mixing is possible. `loadRun(id)` remains the only access
+path, so a caller can never address another project's artifacts by sequence.
