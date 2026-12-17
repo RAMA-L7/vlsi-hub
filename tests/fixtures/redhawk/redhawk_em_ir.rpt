@@ -1,0 +1,8 @@
+Ansys RedHawk-SC Power Integrity Report
+Design: AES_CORE
+Scenario: func_tt_0p80V_25C
+
+Max IR Drop            = 0.042 V
+Effective Resistance   = 3.15 Ohm
+Signal EM Violations   = 2
+Power EM Violations    = 1

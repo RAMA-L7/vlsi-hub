@@ -3,5 +3,8 @@ dist/
 .env
 .env.local
 *.log
+!examples/**/*.log
+!tests/fixtures/**/*.log
 .DS_Store
 .vite/
+vlsi-hub-data/

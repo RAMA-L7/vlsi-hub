@@ -1,0 +1,10 @@
+Yosys 0.33 (git sha1 0000000, clang 14.0.0 -fPIC -Os)
+y> read_verilog aes_core.v
+y> synth -top aes_core
+Info: Parse finished successfully.
+Info:   Making a netlist for aes_core.
+ERROR: Module `aes_sbox_internal' not found!
+Warning: 23 wire loads are missing.
+Warning: 7 cells are unused.
+Info: Finished synthesis.
+y> exit

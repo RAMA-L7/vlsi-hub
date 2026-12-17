@@ -1,0 +1,8 @@
+Cadence Pegasus Verification System
+Design: AES_CORE
+Summary of Rule Checks
+
+RULECHECK M1_MIN_WIDTH    Total Result = 4
+RULECHECK ANT_M2_RATIO    Total Result = 2
+RULECHECK M3_SPACING      Total Result = 0
+Total DRC Results: 6

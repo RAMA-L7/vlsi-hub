@@ -1,0 +1,21 @@
+****************************************
+Report : power
+        -analysis_effort medium
+Design : AES_CORE
+Version: S-2021.06-SP2
+****************************************
+PrimeTime PX
+
+Scenario: func_ss_0p72V_125C
+  Cell Internal Power    =  24.5000 mW   (53.6%)
+  Net Switching Power    =  21.1000 mW   (46.2%)
+  Total Dynamic Power    =  45.6000 mW   (99.7%)
+  Cell Leakage Power     = 120.0000 uW   ( 0.3%)
+  Total Power            =  45.7200 mW   (100.0%)
+
+Scenario: func_ff_0p88V_-40C
+  Cell Internal Power    =  31.2000 mW   (53.4%)
+  Net Switching Power    =  27.0000 mW   (46.2%)
+  Total Dynamic Power    =  58.2000 mW   (99.6%)
+  Cell Leakage Power     = 210.0000 uW   ( 0.4%)
+  Total Power            =  58.4100 mW   (100.0%)

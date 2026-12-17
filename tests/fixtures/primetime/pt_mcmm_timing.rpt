@@ -1,0 +1,50 @@
+PrimeTime 2020.09
+Copyright (c) 1988-2020 Synopsys, Inc.
+design: AES_CORE
+
+Scenario : func_ss_0p72V_125C
+  Path 1: VIOLATED  Setup
+  Startpoint: u_core/FF_AES_ROUND/Q
+  Endpoint: u_core/FF_AES_SBOX_IN/D
+  Path Group: clk_core
+  Path Type: max
+
+  Point                               Fanout    Cap      Trans      Incr       Path
+  -----------------------------------------------------------------------------------
+  clock clk_core (rise edge)                                       0.000      0.000
+  clock network delay                                              0.100      0.100
+  u_core/FF_AES_ROUND/CLK (DFFR_1)                        0.045    0.000      0.100 r
+  u_core/FF_AES_ROUND/Q (DFFR_1)                          0.082    0.150      0.250 f
+  u_core/u_sbox/n_123 (net)               4    0.018               0.060      0.310 f
+  u_core/u_sbox/U1/Z (NAND2_1)                            0.095    0.200      0.510 r
+  net (u_core/u_sbox/n_456)               2    0.012               0.040      0.550 r
+  u_core/FF_AES_SBOX_IN/D (DFFR_1)                        0.070    0.050      0.600 r
+  data arrival time                                                           0.600
+  -----------------------------------------------------------------------------------
+  slack (VIOLATED)                                                           -0.321
+
+  WNS (VIOLATED) -0.321
+  TNS (VIOLATED) -1.432
+  NVP (VIOLATED) 3
+
+Scenario : func_ff_0p88V_-40C
+  Path 1: MET  Hold
+  Startpoint: u_core/FF_KEY_SCH/Q
+  Endpoint: u_core/FF_ROUND_CTR/D
+  Path Group: clk_core
+  Path Type: min
+
+  Point                               Fanout    Cap      Trans      Incr       Path
+  -----------------------------------------------------------------------------------
+  clock clk_core (rise edge)                                       0.000      0.000
+  clock network delay                                              0.050      0.050
+  u_core/FF_KEY_SCH/Q (DFFR_1)                            0.030    0.120      0.170 r
+  u_core/n_hold_net (net)                 1    0.005               0.020      0.190 r
+  u_core/FF_ROUND_CTR/D (DFFR_1)                          0.032    0.030      0.220 r
+  data arrival time                                                           0.220
+  -----------------------------------------------------------------------------------
+  slack (MET)                                                                 0.045
+
+  Hold WNS = 0.045
+  Hold TNS = 0.000
+  Hold NVP = 0

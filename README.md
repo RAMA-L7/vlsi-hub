@@ -1,423 +1,293 @@
 <div align="center">
 
-<img src="https://img.shields.io/badge/version-0.7.0-0f172a?style=for-the-badge" alt="version"/>
+<img src="https://img.shields.io/badge/version-0.11.0-0f172a?style=for-the-badge" alt="version"/>
 <img src="https://img.shields.io/badge/license-MIT-639922?style=for-the-badge" alt="license"/>
 <img src="https://img.shields.io/badge/React-18-378ADD?style=for-the-badge&logo=react&logoColor=white" alt="react"/>
 <img src="https://img.shields.io/badge/Vite-5-EF9F27?style=for-the-badge&logo=vite&logoColor=white" alt="vite"/>
-<img src="https://img.shields.io/badge/Deployed-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="vercel"/>
+<img src="https://img.shields.io/badge/Tests-409%20Passing-27500A?style=for-the-badge" alt="tests"/>
+<img src="https://img.shields.io/badge/Real%20Silicon-Caravel%20Sky130-0F766E?style=for-the-badge" alt="caravel"/>
 
 <br/><br/>
 
-<h1>⚡ VLSI Hub</h1>
+<h1>VLSI Hub</h1>
 
-<p><strong>Open source EDA intelligence platform for synthesis and layout engineers.</strong></p>
+<p><strong>Open-source EDA intelligence, QoR governance, and signoff readiness platform for ASIC synthesis, P&amp;R, and STA engineers.</strong></p>
 
 <p>
-Parse logs · Analyse timing · Compare runs · Track QoR · Validate SDC constraints<br/>
-All in one place. No installation. Runs entirely in the browser.
+Ingest multi-vendor logs &amp; reports · Separate Block-Level vs Top-Level hierarchy · Compare runs · Evaluate regression gates &amp; signoff readiness · Validate SDC constraints<br/>
+Runs offline in your browser (IndexedDB + Web Workers) or scales with an optional Node.js Team Server &amp; Compute-Farm CLI.
 </p>
 
-<br/>
-
-### 🔗 [vlsi-hub.vercel.app](https://vlsi-hub.vercel.app) — Live Demo
-
-<br/>
+### Live App: [vlsi-hub.vercel.app](https://vlsi-hub.vercel.app) · Full Manual: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 </div>
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
-- [Overview](#-overview)
-- [Tool Workflow](#-tool-workflow)
-- [Features](#-features)
-- [SDC Tools Flow](#-sdc-tools-flow)
-- [Supported EDA Tools](#-supported-eda-tools)
-- [Quick Start](#-quick-start)
-- [Project Structure](#-project-structure)
-- [Technology Stack](#-technology-stack)
-- [Deployment](#-deployment)
-- [Roadmap](#-roadmap)
-- [Contributing](#-contributing)
-- [Related Projects](#-related-projects)
-- [License](#-license)
+- [Overview](#overview)
+- [System Architecture Diagrams](#system-architecture-diagrams)
+- [Real Silicon Workspace (Caravel Sky130 Block + Top)](#real-silicon-workspace-caravel-sky130-block--top)
+- [All 14 Pages & Key Capabilities](#all-14-pages--key-capabilities)
+- [Supported EDA Tools & Verification Status](#supported-eda-tools--verification-status)
+- [Quick Start (Browser, Team Server & CLI)](#quick-start-browser-team-server--cli)
+- [Project Structure](#project-structure)
+- [Testing & Quality Gates](#testing--quality-gates)
+- [Deployment & Related Projects](#deployment--related-projects)
+- [License](#license)
 
 ---
 
-## 🧭 Overview
+## Overview
 
-VLSI Hub is a browser-based intelligence layer that sits on top of your existing EDA flow. Upload your synthesis logs, timing reports, and SDC files — VLSI Hub parses them, visualises the results, and helps you find and fix issues faster.
+**VLSI Hub** is a deterministic intelligence and governance layer sitting above heterogeneous RTL-to-GDSII EDA tools. Instead of fragile one-off grep/Tcl scripts, VLSI Hub normalizes logs, timing reports, QoR summaries, physical metrics, DRC/LVS/antenna/IR-drop reports, and `.sdc` constraints into a single **Run Model** (`Project -> Design -> Block [BLOCK LEVEL / TOP LEVEL] -> Run`) with:
 
-**No backend. No login. No data leaves your machine.** All parsing and analysis runs client-side in JavaScript.
+- **Zero synthetic preloaded fixtures** in the workspace: ships with real taped-out **Efabless Caravel Sky130 (`caravel_user_project`)** OpenLane/OpenSTA/Magic/Netgen/PDNSim artifacts (`user_proj_example` Block-Level vs `user_project_wrapper` Top-Level).
+- **Evidence-first normalization**: Missing metrics always stay `NOT_AVAILABLE` / `NOT_EVALUATED` - never fabricated and never coerced to `0`.
+- **Dual execution modes**:
+  - **100% Local Browser Mode**: React + Vite + Web Worker parser + IndexedDB v4 (`SHA-256` deduplicated artifact blobs, multi-tab safe storage). No data leaves your machine.
+  - **Optional Team & CI Mode**: Zero-dependency Node.js HTTP server (`server/`) with RBAC, SSE live streams, webhooks, and compute-farm upload/gate/experiment CLIs (`scripts/`).
 
 ---
 
-## 🔄 Tool Workflow
+## System Architecture Diagrams
 
-The diagram below shows how VLSI Hub fits into a typical synthesis and signoff flow.
+### 1. Platform & Data Flow Architecture
+
+```mermaid
+flowchart TB
+    subgraph INPUTS ["EDA Artifacts & Streams"]
+        direction LR
+        F1["Logs & QoR\n.log · .qor · metrics.csv"]
+        F2["STA Reports\n.rpt · .mtarpt · .summary"]
+        F3["Signoff Reports\nDRC · LVS · Antenna · IR-Drop"]
+        F4["Constraints & Compressed\n.sdc · .gz archives"]
+    end
+
+    subgraph INGEST ["Parallel Ingestion Pipeline"]
+        WK["Web Worker\nsrc/workers/parseWorker.js\n(Gzip + Chunked Streaming)"]
+        CLI["Compute-Farm CLI\nscripts/upload-cli.mjs"]
+        DET["Auto-Detect & Precedence\nsrc/adapters/index.js\nsourcePrecedence.js"]
+        MRG["Multi-Artifact Run Merger\nsrc/storage/ingest.js"]
+    end
+
+    subgraph STORE ["Dual Persistence Layer (dataSource.js)"]
+        IDB[("Browser IndexedDB v4\nProjects · Designs · Blocks\nRuns · Baselines · Waivers\nSHA-256 Blobs · Audit")]
+        SRV[("Optional Team Server\nserver/index.js + store.js\nRBAC · SSE · Webhooks")]
+    end
+
+    subgraph ENGINES ["Deterministic Analysis Engines (src/analysis/)"]
+        CMP["Cross-Run Comparison\nnormalizeRun · compareRuns"]
+        PHY["Physical Intelligence\nstage relevance · timing correlation"]
+        GAT["Regression Gates & Workflow\nevaluateGate · autoPromote"]
+        SIG["Signoff Readiness Cockpit\nevaluateReadiness · MCMM Matrix"]
+        EXP["Experiments Engine\nTag sweep & persistent objectives"]
+        EXP_OUT["Export Packet Builder\nHTML · Markdown · JSON"]
+    end
+
+    subgraph UI ["React 18 UI (14 Lazy-Loaded Views + Recharts)"]
+        U1["Workspace · Overview · Real Silicon Lab"]
+        U2["Signoff Cockpit · Experiments · Live Run"]
+        U3["Log Analyzer · Timing Viewer · Run Comparison"]
+        U4["QoR Trends · SDC Tools · Fixes Advisor · Rta"]
+    end
+
+    F1 & F2 & F3 & F4 --> WK & CLI
+    WK --> DET
+    CLI --> DET
+    DET --> MRG
+    MRG --> IDB & SRV
+    IDB & SRV --> CMP & PHY & GAT & SIG & EXP
+    CMP & PHY & GAT & SIG --> EXP_OUT
+    ENGINES --> UI
+```
+
+### 2. Hierarchical Design & Signoff Gate Pipeline
 
 ```mermaid
 flowchart TD
-    A([🖥️ RTL Source\n.v / .sv files]) --> B[Synthesis Tool\nDC · Genus]
-    B --> C[(Synthesis Log\n.log / .txt)]
-    B --> D[(SDC Constraints\n.sdc)]
-    B --> E([Netlist\n.v / .db])
+    PROJ["Project (e.g. Caravel Sky130 · sky130A)"] --> DES["Single Design (caravel_user_project)"]
+    DES --> BLK["BLOCK LEVEL (isTop: false)\nuser_proj_example · RUN_001"]
+    DES --> TOP["TOP LEVEL (isTop: true)\nuser_project_wrapper · RUN_002"]
 
-    E --> F[Static Timing Analysis\nPrimeTime · Tempus]
-    F --> G[(Timing Report\n.rpt)]
+    BLK & TOP --> CHK["Domain Evidence Checks\nTIMING · PHYSICAL · POWER · CONSTRAINTS"]
+    CHK --> WV{"Matching Active Waiver?\n(scoped by block/stage/expiry)"}
+    WV -->|Yes| WVD["Mark WAIVED with owner & reason"]
+    WV -->|No| EVL{"Evaluate Limits & Required Checks"}
 
-    E --> H[Physical Design\nICC2 · Innovus]
-    H --> I[(P&R Log\n.log)]
+    EVL -->|Missing Required Evidence| INC["INCOMPLETE\n(never coerced to PASS or 0)"]
+    EVL -->|Limit or Rule Violated| NR["NOT READY\n(e.g. 3 antenna violations)"]
+    EVL -->|All Required Pass / Waived| RDY["READY\n(e.g. user_project_wrapper)"]
 
-    C --> VH
-    D --> VH
-    G --> VH
-    I --> VH
-
-    subgraph VH ["⚡ VLSI Hub — Browser (No Install)"]
-        direction TB
-        P1[📊 Overview]
-        P2[🔍 Log Analyzer]
-        P3[⏱️ Timing Viewer]
-        P4[🔀 Run Comparison]
-        P5[📈 QoR Trends]
-        P6[🛡️ SDC Tools]
-        P7[⚡ Fixes Advisor]
-    end
-
-    VH --> J([✅ Faster Debug\nFewer Iterations])
+    WVD --> GATE["Regression Gate & Workflow Decision\nsrc/workflow/"]
+    INC & NR & RDY --> GATE
+    GATE -->|PASS + Completed| PRM["Baseline Promotion + Audit Event"]
+    GATE -->|BLOCKED| OVR["Blocked (override requires reason + audit)"]
 ```
 
----
-
-## ✨ Features
-
-### 📊 Overview Dashboard
-
-The entry point for every run. Instant health check the moment you upload a log.
-
-| Widget | Description |
-|--------|-------------|
-| **Stat cards** | Errors, warnings, WNS (ns), violating paths — at a glance |
-| **Design stats bar** | Cell count, area (µm²), net count, TNS, elapsed time |
-| **Issues by category** | Live bar chart — timing, elaboration, netlist, physical, optimization |
-| **QoR trend** | Sparkline showing WNS improvement across your last 5 runs |
-| **Clock domain health** | Table — period, WNS, TNS, violations, status per clock domain |
-| **Quick nav** | One-click jump to Log Analyzer or Timing Viewer |
-
----
-
-### 🔍 Log Analyzer
-
-Deep-dive into synthesis and P&R logs. Tool is auto-detected from log content.
-
-**Key capabilities:**
-
-- **Drag-and-drop upload** — `.log` or `.txt` files
-- **Auto tool detection** — identifies DC, Genus, PrimeTime, ICC2, or Innovus from log headers
-- **Group by code** — collapses `OPT-110 ×15` into a single expandable row
-- **Severity filters** — Error / Warning / Info
-- **Category filters** — timing, elaboration, netlist, physical, optimization, clock
-- **Full-text search** — across messages and error codes
-- **Fix hints** — expand any entry for a specific remediation step
-- **CSV export** — download filtered results for team review
-
-**Supported error codes with fix hints:**
-
-| Code | Issue |
-|------|-------|
-| `ELAB-302` | Cell reference not found |
-| `OPT-001` | Setup timing constraint not met |
-| `OPT-110` | High fanout net |
-| `TIM-104` | Hold violation |
-| `UID-95` | Undriven net |
-| `GEN-001` | Unresolved module |
-| `GEN-042` | Latch inferred |
-| `DRC-001` | DRC failure |
-| `ROUTE-01` | Unrouted nets |
-
----
-
-### ⏱ Timing Viewer
-
-Upload PrimeTime or Tempus `.rpt` files and get an interactive timing analysis dashboard.
-
-- **Summary cards** — WNS · TNS · Violating paths count
-- **Slack histogram** — distribution of all path slacks across buckets (red = violated, green = met)
-- **Clock domain chart** — WNS per clock domain, colour-coded by status
-- **Critical paths table** — sortable, filterable (All / Violated / Met), click any row for full detail panel
-- **CSV export** — export filtered paths for timing review meetings
-
----
-
-### 🔀 Run Comparison
-
-Compare any two synthesis runs side by side to understand exactly what changed.
-
-```
-Run A (baseline)    →    Run B (optimised)
-──────────────────────────────────────────
-Errors:   5         →    0       ✅  -5
-Warnings: 7         →    3       ✅  -4
-WNS:   -1.231 ns    →  -0.287 ns ✅  +0.944 ns
-TNS:   -9.823 ns    →  -1.840 ns ✅  +7.983 ns
-```
-
-- Upload unlimited runs, select any two as **A** and **B**
-- Delta cards — errors, warnings, WNS, TNS
-- **Per-category breakdown** — timing: 3→0 ✅, elaboration: 1→2 🔴
-- **Design stats delta** — cell count, area side-by-side
-- **Diff tabs** — 🔴 New in B · ✅ Fixed · ⚠️ Remaining
-- **Verdict banner** — automatic pass/fail/mixed summary
-
----
-
-### 📈 QoR Trends
-
-Track quality across your entire synthesis campaign. Spot regressions before tapeout.
-
-- **Metric selector** — WNS · TNS · Errors · Warnings · NVP · Cells · Area
-- **Area chart** — with coloured dots per run
-- **Regression threshold** — set a WNS target; runs below it highlighted red automatically
-- **4-chart mini grid** — errors, WNS, warnings, cells all in one view
-- **Runs table** — sortable by name, errors, WNS; click any row for full run detail
-
----
-
-### 🛡 SDC Tools
-
-A complete SDC constraint workflow — **Checker** and **Generator** — integrated into the same interface.
-
-#### Checker — 49 total checks
-
-| Severity | Count | Example checks |
-|----------|-------|---------------|
-| 🔴 Error | 11 | No `create_clock`, missing `-source`, input delay ≥ period, virtual clock with `set_propagated_clock` |
-| 🟡 Warning | 15 | Missing `-hold` on multicycle path, no `set_propagated_clock`, CDC without `set_clock_groups`, unbalanced timing derate |
-| ℹ️ Info | 26 | No `set_max_transition`, no `set_timing_derate`, no `set_clock_jitter`, missing `set_units` |
-
-#### Generator — full constraint coverage
-
-Generates complete SDC with live preview and direct `.sdc` download:
-
-`create_clock` · `create_generated_clock` (all switches: `-divide_by` `-multiply_by` `-duty_cycle` `-invert` `-preinvert` `-combinational` `-add`) · virtual clocks · `set_clock_uncertainty` (setup + hold auto) · `set_clock_latency` · `set_propagated_clock` · `set_clock_transition` · `set_clock_jitter` · `set_clock_gating_check` · `set_input_delay` (-max/-min) · `set_output_delay` (-max/-min) · `set_driving_cell` · `set_input_transition` · `set_load` · `set_max_fanout` · `set_max_transition` · `set_max_capacitance` · `set_operating_conditions` · `set_timing_derate` (AOCV) · `set_ideal_network` · `set_case_analysis` (multiple entries, 0/1/rising/falling) · `set_disable_timing` (per arc) · `set_min_pulse_width` · half-cycle paths (`-rise_to`/`-fall_to`) · `group_path` · `set_wire_load_mode/model` · power constraints · `set_dont_use`
-
----
-
-### ⚡ Fixes Advisor
-
-Aggregates all fixable issues from the uploaded log with occurrence counts (`OPT-110 ×15`) and specific remediation steps for each. Also includes 6 general synthesis best-practice cards.
-
----
-
-## 🔄 SDC Tools Flow
+### 3. SDC Tools & External Rta Flow
 
 ```mermaid
 flowchart LR
-    subgraph GEN ["⚙️ SDC Generator"]
-        direction TB
-        G1[Fill form\nclocks · I/O · rules\ntiming exceptions] --> G2[Live SDC preview]
-        G2 --> G3[⬇️ Download .sdc]
+    subgraph GEN ["SDC Generator (UI Form)"]
+        G1["Clocks · Generated Clocks · Virtual Clocks"] --> G2["I/O Delays · DRV · Exceptions · AOCV"]
+        G2 --> G3["Live Preview & Download .sdc"]
     end
 
-    subgraph CHK ["🛡️ SDC Checker"]
-        direction TB
-        C1[Upload .sdc] --> C2[Parse all\nSDC commands]
-        C2 --> C3{Validate\n49 checks}
-        C3 -->|11 checks| C4[🔴 Errors\nMust fix]
-        C3 -->|15 checks| C5[🟡 Warnings\nShould review]
-        C3 -->|26 checks| C6[ℹ️ Info\nBest practices]
+    subgraph CHK ["SDC Checker (49 Deterministic Checks)"]
+        C1["Parse Uploaded .sdc"] --> C2["11 Error Checks"]
+        C1 --> C3["15 Warning Checks"]
+        C1 --> C4["23+ Info Checks"]
     end
 
-    G3 -->|Use in synthesis| SYN([EDA Tool\nDC · Genus])
-    SYN -->|Write SDC\npost-run| CHK
-    G3 -->|Validate before\nrunning| CHK
+    G3 -->|Feed Synthesis / STA| EDA["DC · Genus · PrimeTime · OpenSTA"]
+    EDA -->|Export .sdc| CHK
+    CHK -->|Deep I/O Budgeting & 174 Pre-STA Checks| RTA["Launch External Rta\n(VITE_RTA_URL)"]
 ```
 
 ---
 
-## 🛠 Supported EDA Tools
+## Real Silicon Workspace (Caravel Sky130 Block + Top)
 
-| Tool | Vendor | Log Parsing | Timing Report |
-|------|--------|------------|---------------|
-| Design Compiler (DC) | Synopsys | ✅ | — |
-| PrimeTime (PT) | Synopsys | ✅ | ✅ `.rpt` |
-| IC Compiler II (ICC2) | Synopsys | ✅ | — |
-| Genus | Cadence | ✅ | — |
-| Tempus | Cadence | ✅ | ✅ `.rpt` |
-| Innovus | Cadence | ✅ | — |
+Instead of synthetic toy fixtures, first-run bootstrap (`src/realData/caravelBootstrap.js`) seeds two real taped-out runs from `examples/caravel/` under one Design (`caravel_user_project`):
+
+| Hierarchy Tier | Block Name | Run ID | Key Real Metrics Parsed | Signoff Status |
+|---|---|---|---|---|
+| `BLOCK LEVEL` (`isTop: false`) | `user_proj_example` | `RUN_001` | Setup WNS `7.790 ns`, Hold WNS `0.500 ns`, DRC `0`, LVS `Clean`, **Antenna `3`**, Wirelength `109324`, Dyn Power `0.491 mW`, no IR-drop report | **`NOT READY`** (`PHYSICAL/antenna`, `POWER/irDrop`) |
+| `TOP LEVEL` (`isTop: true`) | `user_project_wrapper` | `RUN_002` | Setup WNS `7.160 ns`, Hold WNS `0.100 ns`, DRC `0`, LVS `Clean`, **Antenna `0`**, **IR-Drop `0 V`** (`<= 0.05 V`), Dyn Power `0.506 mW`, Wirelength `37542` | **`READY`** (`TIMING PASS`, `PHYSICAL PASS`, `POWER PASS`) |
 
 ---
 
-## 🚀 Quick Start
+## All 14 Pages & Key Capabilities
+
+> For complete click-by-click instructions on every control, panel, and workflow modal, read **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**.
+
+| Tab | Purpose |
+|---|---|
+| **Overview** | Active run KPIs, issue breakdown by category, clock domain health, block WNS trend, Web Worker drag-and-drop upload |
+| **The Story** | Architectural overview of deterministic EDA intelligence and invariant design rules |
+| **Real Silicon Lab** | Dedicated `BLOCK LEVEL` vs `TOP LEVEL` side-by-side comparison for Caravel Sky130 + collapsible replay stream scenarios |
+| **Workspace** | Project/Design/Block hierarchy tree, multi-file folder & `.gz` import, `WorkflowPanel`, `PhysicalDesignPanel`, `SignoffCard`, `GatePanel`, `WaiversPanel`, `ArtifactViewer`, HTML/MD/JSON packet export |
+| **Experiments** | Tag-based design-space sweeps + persistent experiment entities with primary/secondary objectives and spread statistics |
+| **Signoff** | Full Signoff Readiness Cockpit: domain readiness, MCMM scenario x metric matrix, run-vs-baseline lifecycle comparison, blockers & provenance |
+| **Live Run** | Streaming incremental log/metric ingestion (`SSE`, file watch, or simulated tool replay) with live gate evaluation |
+| **Log Analyzer** | Auto tool detection, multi-line issue joining, code grouping (`CODE x N`), severity/category filtering, fix hints, CSV export |
+| **Timing Viewer** | Dynamic slack distribution histogram, clock domain WNS chart, virtualized critical paths table, delay & DRV breakdown, CSV export |
+| **Run Comparison** | Side-by-side Run A vs Run B metric deltas, category deltas, and New / Fixed / Remaining issue diffs |
+| **QoR Trends** | Multi-run WNS/TNS/Errors/Area/Cells plots with regression threshold lines and sortable run table |
+| **SDC Tools** | 49-rule SDC Checker + full-featured SDC Constraint Generator with `.sdc` download |
+| **Constraint Intelligence** | Launch-only integration to external Rta pre-STA SDC & I/O budgeting tool (`VITE_RTA_URL`) |
+| **Fixes Advisor** | Aggregated actionable remediation guide ranked by occurrence count across logs |
+
+---
+
+## Supported EDA Tools & Verification Status
+
+| Tool / Format | Vendor / Ecosystem | Detected Types | Verification Evidence in Repo |
+|---|---|---|---|
+| **OpenLane / OpenROAD / OpenSTA** | Open-Source Silicon | `log`, `timing_rpt`, `qor_rpt`, `signoff_rpt`, `metrics.csv` | Real Caravel Sky130 taped-out artifacts ([tests/real-caravel.test.js](tests/real-caravel.test.js)) + live browser QA |
+| **Magic DRC / Netgen LVS / PDNSim** | Open-Source Silicon | `signoff_rpt` (`drc`, `lvs`, `irDropMax`) | Real Caravel Sky130 signoff dumps ([tests/real-caravel.test.js](tests/real-caravel.test.js)) |
+| **Synopsys Design Compiler & PrimeTime** | Synopsys | `log`, `qor_rpt`, `timing_rpt` | Real public SAED32 / Caravel academic reports ([tests/real-commercial.test.js](tests/real-commercial.test.js)) |
+| **Cadence Genus, Innovus & Tempus** | Cadence | `log`, `qor_rpt`, `timing_rpt`, `signoff_rpt` (`verify_drc`, `verifyProcessAntenna`) | Real public GPDK045 / FreePDK45 reports ([tests/real-commercial.test.js](tests/real-commercial.test.js)) |
+| **Siemens Calibre DRC** | Siemens | `signoff_rpt` (`RULECHECK`, DRC & antenna rules) | Real public FreePDK45 Calibre summaries ([tests/real-commercial.test.js](tests/real-commercial.test.js)) |
+| **ICC2 / Pegasus / Voltus / RedHawk / PT-PX / Calibre LVS** | Commercial Signoff | `log`, `qor_rpt`, `signoff_rpt` | Unit-tested format patterns ([tests/adapters.test.js](tests/adapters.test.js), [tests/integration-e2e.test.js](tests/integration-e2e.test.js)); live proprietary dumps vary by foundry/wrapper |
+
+---
+
+## Quick Start (Browser, Team Server & CLI)
 
 ### Prerequisites
-
-- [Node.js](https://nodejs.org) v18+
+- [Node.js](https://nodejs.org) v18+ (verified on v20 CI and Windows Node v26)
 - npm v9+
 
-### Run locally
+### 1. Run Locally (Browser-Only Mode)
 
 ```bash
-# 1. Clone
 git clone https://github.com/RAMA-L7/vlsi-hub.git
 cd vlsi-hub
-
-# 2. Install
 npm install
-
-# 3. Start
 npm run dev
 ```
 
-Open **http://localhost:5173** — no backend, no API keys, no environment variables needed.
+Open **`http://localhost:5173`** - zero backend setup required; real Caravel Sky130 runs load automatically in IndexedDB.
 
-### Build for production
+### 2. Optional: Team Server + Upload CLI
 
 ```bash
-npm run build
-# Output → dist/  (host anywhere)
+# Terminal 1: start the team server with RBAC enabled
+node server/cli.js --port 8787 --host 127.0.0.1 --data ./vlsi-hub-data --rbac \
+  --token dev-admin:admin:alice --token ci-bot:engineer:jenkins
+
+# Terminal 2: parse & upload a multi-artifact EDA run directory (supports .gz)
+node scripts/upload-cli.mjs --dir ./examples/caravel/user_project_wrapper \
+  --server http://127.0.0.1:8787 --project proj_1 --design des_1 --block blk_top \
+  --stage signoff --token ci-bot --tags caravel,top
 ```
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
+```text
 vlsi-hub/
-│
 ├── src/
-│   ├── main.jsx              ← React entry point
-│   └── App.jsx               ← Full application
-│       │
-│       ├── Design tokens      C, TOOL_LABEL, RUN_COLORS
-│       ├── Shared UI          Card, Badge, StatCard, SectionTitle,
-│       │                      CopyBtn, ActionBtn, DropZone, RunBanner,
-│       │                      PageHeader, EmptyState
-│       │
-│       ├── SDC helpers        Inp, Chk, Sel, FField, ColSec,
-│       │                      InfoBox, sdcDownload
-│       │
-│       ├── Parsers
-│       │   ├── parseLogText   DC/Genus/PT/ICC2/Innovus log parser
-│       │   ├── parseTimingRpt PrimeTime/Tempus .rpt parser
-│       │   └── parseSDC       SDC constraint validator
-│       │
-│       ├── Pages
-│       │   ├── OverviewPage
-│       │   ├── LogAnalyzerPage
-│       │   ├── TimingViewerPage
-│       │   ├── RunComparisonPage
-│       │   ├── QoRTrendPage
-│       │   ├── SDCToolsPage
-│       │   │   ├── SDCCheckerPage
-│       │   │   └── SDCGeneratorPage
-│       │   └── FixesAdvisorPage
-│       │
-│       ├── Sidebar            Navigation + version + tool list
-│       └── App                Root component + state management
-│
-├── public/
-├── index.html
-├── vite.config.js
-├── package.json
-├── LICENSE
-└── README.md
+│   ├── App.jsx                        # Lazy-loaded 14-page shell, navigation & context state
+│   ├── pages/                         # Overview, LogAnalyzer, TimingViewer, RunComparison, QoRTrend, SDCTools, FixesAdvisor
+│   ├── WorkspacePage.jsx              # Hierarchical Project/Design/Block workspace & run management
+│   ├── SignoffCockpitPage.jsx         # Full readiness cockpit, MCMM matrix & report exports
+│   ├── ExperimentsPage.jsx            # Persistent experiments & tag-based sweeps
+│   ├── LiveRunPage.jsx                # Live streaming ingestion & incremental parsing
+│   ├── DemoLabPage.jsx                # Real Silicon Lab (Block vs Top Caravel) + replay scenarios
+│   ├── PhysicalDesignPanel.jsx        # Physical metrics & timing correlation UI
+│   ├── SignoffCard.jsx                # Compact run readiness summary + cockpit handoff
+│   ├── GatePanel.jsx / WorkflowPanel.jsx / WaiversPanel.jsx / PolicySettingsModal.jsx
+│   ├── adapters/                      # Multi-vendor EDA parsers (index, log, timing, qor, metrics, signoffReports, sdc, contract)
+│   ├── analysis/                      # comparison, correlation, gates, experiments, physical, signoff, export
+│   ├── ingestion/                     # Recursive browser file/folder discovery, gzip & incremental log stream
+│   ├── realData/                      # Real Caravel Sky130 lazy loader & IndexedDB bootstrap
+│   ├── storage/                       # IndexedDB v4, remote HTTP client, dataSource router & SHA-256 blobs
+│   ├── workers/                       # Off-main-thread Web Worker parser + client bridge
+│   └── workflow/                      # Baseline promotion, policy rules, waivers & immutable audit log
+├── server/                            # Zero-dep Node HTTP team backend (auth/RBAC, SSE, store, webhooks)
+├── scripts/                           # upload-cli.mjs, gate-cli.mjs, experiment-cli.mjs, lint-check.mjs
+├── examples/caravel/                  # Real Efabless Caravel Sky130 Block & Top artifacts (27 files)
+├── tests/
+│   ├── fixtures/commercial/           # Public academic-PDK commercial reports (DC, PT, Genus, Innovus, Tempus, Calibre)
+│   └── *.test.js                      # 409 automated Node test cases across adapters, storage, workflow, signoff & CLIs
+├── docs/                              # USER_GUIDE.md + architecture & phase specifications
+└── .github/workflows/ci.yml           # CI gate: lint + 409 tests + Vite build + bundle <= 500 kB + CLI smoke
 ```
 
 ---
 
-## 🏗 Technology Stack
+## Testing & Quality Gates
 
-| Layer | Technology | Why |
-|-------|-----------|-----|
-| UI Framework | React 18 | Component-based, fast re-renders |
-| Build Tool | Vite 5 | Instant HMR, fast production builds |
-| Charts | Recharts 2 | Composable, responsive charts |
-| Icons | Lucide React | Consistent, lightweight icon set |
-| Parsing | Vanilla JS (regex) | Zero-dependency, runs in browser |
-| Hosting | Vercel | Free, global CDN, auto-deploy from GitHub |
-
-> **No backend** — the entire application is a static site. All log parsing, timing analysis, and SDC validation runs as JavaScript in the browser. Your files never leave your machine.
+```bash
+npm run lint     # Syntax check, unresolved relative imports & project rules across 162 files
+npm test         # Runs 409 automated tests across adapters, real Caravel, commercial corpus, storage, gates, signoff & CLIs
+npm run build    # Production Vite build (code-split chunks verified <= 500 kB)
+```
 
 ---
 
-## 🌐 Deployment
+## Deployment & Related Projects
 
-### Vercel (recommended — free)
+### Static Hosting (Vercel / Netlify / GitHub Pages)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/RAMA-L7/vlsi-hub)
 
-1. Click the button above
-2. Sign in with GitHub
-3. Leave all settings as default
-4. Click **Deploy** — live in ~60 seconds
+Every push to `main` runs `.github/workflows/ci.yml` and builds `dist/` cleanly with zero backend requirement for browser-only mode.
 
-Every `git push` to `main` auto-deploys.
-
-### Other options
-
-```bash
-# Netlify, GitHub Pages, or any static host
-npm run build
-# Serve the dist/ folder
-```
-
----
-
-## 🗺 Roadmap
-
-| Feature | Status |
-|---------|--------|
-| Log Analyzer — auto tool detection | ✅ Done |
-| Timing Viewer — slack histogram | ✅ Done |
-| Run Comparison — per-category diff | ✅ Done |
-| QoR Trends — regression threshold alerts | ✅ Done |
-| SDC Checker — 49 validation checks | ✅ Done |
-| SDC Generator — full constraint coverage | ✅ Done |
-| Half-cycle path constraints | ✅ Done |
-| Virtual clock support | ✅ Done |
-| **AI "Ask Your Run"** — chat with your log | 🔜 Next |
-| Regression alerts — Slack / email | 🔜 Planned |
-| CLI uploader — `vlsi-hub upload ./logs/` | 🔜 Planned |
-| FastAPI backend — persistent run storage | 🔜 Planned |
-| Multi-user team projects | 🔜 Planned |
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repo
-2. Create a feature branch — `git checkout -b feature/my-feature`
-3. Commit — `git commit -m "Add: my feature"`
-4. Push — `git push origin feature/my-feature`
-5. Open a Pull Request
-
-For major changes, please open an issue first to discuss the approach.
-
----
-
-## 🔗 Related Projects
+### Related Ecosystem Tools
 
 | Project | Description | Links |
-|---------|-------------|-------|
-| **SDC Tools** | Standalone Python/Streamlit app for SDC validation and generation | [GitHub](https://github.com/RAMA-L7/sdc-tools) · [Live Demo](https://sdc-tools-8mxtuhwy5myvejdcmpuwbp.streamlit.app) |
+|---|---|---|
+| **Ṛta Constraint Intelligence** | Deterministic pre-STA SDC & hierarchical I/O budgeting engine (`174` checks) | [GitHub](https://github.com/RAMA-L7/rta-constraint-intelligence) · [Live App](https://rta-constraint-intelligence-294wudzqxdnhluyqk6eskp.streamlit.app/) |
+| **VLSI Multi-Agent** | Evidence-first multi-agent orchestration across synthesis, STA, P&R & signoff | [GitHub](https://github.com/RAMA-L7/vlsi-multi-agent) |
 
 ---
 
-## 📄 License
+## License
 
-MIT © [RAMA-L7](https://github.com/RAMA-L7)
-
----
-
-<div align="center">
-
-Built for synthesis engineers, by a synthesis engineer.
-
-⭐ **Star this repo if you find it useful**
-
-</div>
+MIT - [RAMA-L7](https://github.com/RAMA-L7)

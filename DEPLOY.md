@@ -1,10 +1,10 @@
-# Deployment Guide — VLSI Hub + SDC Tools
+# Deployment Guide - VLSI Hub + SDC Tools
 
 Step-by-step to go from zero to two live URLs, completely free.
 
 ---
 
-## Step 1 — Create GitHub repos
+## Step 1 - Create GitHub repos
 
 1. Go to [github.com](https://github.com) → sign in (or create free account)
 2. Click the **+** icon → **New repository**
@@ -15,11 +15,11 @@ Step-by-step to go from zero to two live URLs, completely free.
 | `vlsi-hub`  | Public    | Open source EDA intelligence platform |
 | `sdc-tools` | Public    | SDC constraint checker and generator  |
 
-Leave them empty (no README, no .gitignore) — you'll push from your machine.
+Leave them empty (no README, no .gitignore) - you'll push from your machine.
 
 ---
 
-## Step 2 — Push VLSI Hub to GitHub
+## Step 2 - Push VLSI Hub to GitHub
 
 Unzip `vlsi-hub.zip` and run:
 
@@ -39,7 +39,7 @@ git push -u origin main
 
 ---
 
-## Step 3 — Push SDC Tools to GitHub
+## Step 3 - Push SDC Tools to GitHub
 
 Unzip `sdc-tools.zip` and run:
 
@@ -57,21 +57,21 @@ git push -u origin main
 
 ---
 
-## Step 4 — Deploy VLSI Hub to Vercel (free)
+## Step 4 - Deploy VLSI Hub to Vercel (free)
 
 1. Go to [vercel.com](https://vercel.com) → **Sign up with GitHub**
 2. Click **Add New → Project**
 3. Find `vlsi-hub` in the list → **Import**
-4. Vercel auto-detects it as a Vite project — leave all settings as default
+4. Vercel auto-detects it as a Vite project - leave all settings as default
 5. Click **Deploy**
 
-✅ Done — your live URL: `https://vlsi-hub.vercel.app`
+✅ Done - your live URL: `https://vlsi-hub.vercel.app`
 
 Every time you `git push` to GitHub, Vercel auto-deploys.
 
 ---
 
-## Step 5 — Deploy SDC Tools to Streamlit Cloud (free)
+## Step 5 - Deploy SDC Tools to Streamlit Cloud (free)
 
 1. Go to [share.streamlit.io](https://share.streamlit.io) → **Sign in with GitHub**
 2. Click **New app**
@@ -81,11 +81,11 @@ Every time you `git push` to GitHub, Vercel auto-deploys.
    - Main file path: `app.py`
 4. Click **Deploy**
 
-✅ Done — your live URL: `https://YOUR_USERNAME-sdc-tools-app-xxxxx.streamlit.app`
+✅ Done - your live URL: `https://YOUR_USERNAME-sdc-tools-app-xxxxx.streamlit.app`
 
 ---
 
-## Step 6 — Update README links
+## Step 6 - Update README links
 
 Once both are live, update the README files with your actual URLs:
 

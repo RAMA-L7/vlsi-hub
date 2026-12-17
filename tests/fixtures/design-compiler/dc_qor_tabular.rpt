@@ -1,0 +1,48 @@
+****************************************
+Report : qor
+Design : AES_CORE
+Version: R-2020.09-SP5
+****************************************
+
+Timing Path Group 'clk_core'
+-----------------------------------
+Critical Path Slack:          -0.320
+Total Negative Slack:         -4.520
+No. of Violating Paths:          12
+Worst Hold Violation:         -0.080
+Total Hold Violation:         -0.240
+No. of Hold Violations:           5
+
+Timing Path Group 'clk_pcie'
+-----------------------------------
+Critical Path Slack:           0.150
+Total Negative Slack:          0.000
+No. of Violating Paths:           0
+Worst Hold Violation:          0.040
+Total Hold Violation:          0.000
+No. of Hold Violations:           0
+
+Cell Count
+-----------------------------------
+Leaf Cell Count:              45231
+Combinational Cell Count:     38100
+Sequential Cell Count:         7131
+CT Buf/Inv Cell Count:          412
+
+Area
+-----------------------------------
+Design Area:               12450.00
+Net Length:              1230450.00
+
+Physical Summary
+-----------------------------------
+Placement density:            68.4%
+Peak congestion:               3.25
+Antenna violations:               2
+Unconnected pins:                 4
+
+Design Rules
+-----------------------------------
+Total Number of Nets:         48920
+Max Trans Violations:             3
+Max Cap Violations:               2

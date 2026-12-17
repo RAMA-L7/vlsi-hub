@@ -1,0 +1,111 @@
+{
+  "id": "run-improvement",
+  "filename": "dc_synth_imp.log",
+  "tool": "design_compiler",
+  "tags": ["experiment:util70"],
+  "metrics": {
+    "qor": {
+      "area": 12100,
+      "cells": 43800,
+      "nets": 47100,
+      "wns": 0.42,
+      "tns": 0,
+      "nvp": 0
+    }
+  },
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "OPT-110",
+      "message": "High fanout on net 'rst_n' (fanout=512).",
+      "lineNumber": 9,
+      "category": "optimization",
+      "occurrences": 1,
+      "stableKey": "OPT-110"
+    }
+  ],
+  "paths": [
+    {
+      "pathIndex": 1,
+      "startpoint": "FF_AES_ROUND/Q",
+      "endpoint": "FF_AES_SBOX_IN/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.9,
+      "violated": false,
+      "logicDelay": 0.58,
+      "netDelay": 0.18,
+      "stableKey": "FF_AES_ROUND/Q|FF_AES_SBOX_IN/D|CLK_CORE"
+    },
+    {
+      "pathIndex": 2,
+      "startpoint": "FF_KEY_SCH/Q",
+      "endpoint": "FF_ROUND_CTR/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.42,
+      "violated": false,
+      "logicDelay": 0.31,
+      "netDelay": 0.15,
+      "stableKey": "FF_KEY_SCH/Q|FF_ROUND_CTR/D|CLK_CORE"
+    },
+    {
+      "pathIndex": 3,
+      "startpoint": "FF_PCIE_TX/Q",
+      "endpoint": "FF_PCIE_BUF/D",
+      "clock": "clk_pcie",
+      "pathGroup": "clk_pcie",
+      "pathType": "setup",
+      "slack": 1.5,
+      "violated": false,
+      "logicDelay": 0.46,
+      "netDelay": 0.17,
+      "stableKey": "FF_PCIE_TX/Q|FF_PCIE_BUF/D|CLK_PCIE"
+    },
+    {
+      "pathIndex": 4,
+      "startpoint": "FF_DATA_IN/Q",
+      "endpoint": "FF_AES_ROUND/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.8,
+      "violated": false,
+      "logicDelay": 0.36,
+      "netDelay": 0.19,
+      "stableKey": "FF_DATA_IN/Q|FF_AES_ROUND/D|CLK_CORE"
+    },
+    {
+      "pathIndex": 5,
+      "startpoint": "FF_PCIE_RX/Q",
+      "endpoint": "FF_PCIE_CTRL/D",
+      "clock": "clk_pcie",
+      "pathGroup": "clk_pcie",
+      "pathType": "setup",
+      "slack": 1.2,
+      "violated": false,
+      "logicDelay": 0.44,
+      "netDelay": 0.18,
+      "stableKey": "FF_PCIE_RX/Q|FF_PCIE_CTRL/D|CLK_PCIE"
+    },
+    {
+      "pathIndex": 6,
+      "startpoint": "FF_PCIE_BUF/Q",
+      "endpoint": "FF_BRIDGE/D",
+      "clock": "clk_pcie",
+      "pathGroup": "clk_pcie",
+      "pathType": "setup",
+      "slack": 0.35,
+      "violated": false,
+      "logicDelay": 0.51,
+      "netDelay": 0.26,
+      "stableKey": "FF_PCIE_BUF/Q|FF_BRIDGE/D|CLK_PCIE"
+    }
+  ],
+  "clockDomains": [
+    { "name": "clk_core", "wns": 0.42, "tns": 0, "nvp": 0, "isVirtual": false },
+    { "name": "clk_pcie", "wns": 0.35, "tns": 0, "nvp": 0, "isVirtual": false }
+  ]
+}

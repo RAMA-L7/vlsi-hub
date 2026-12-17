@@ -1,0 +1,10 @@
+##################################################
+##               CALIBRE LVS REPORT             ##
+##################################################
+LAYOUT NAME: AES_CORE.gds
+SOURCE NAME: AES_CORE.spi
+LVS Comparison Result: CORRECT
+
+Cells Compared: 142
+Total Nets Matched: 48920
+Total Instances Matched: 45231

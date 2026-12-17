@@ -1,0 +1,22 @@
+Design Compiler Version R-2020.09-SP5
+Copyright (c) 1988-2020 Synopsys, Inc.
+design: AES_CORE
+
+Information: Compiling module aes_mixcolumns (aes_mixcolumns.v:1)
+Error (ELAB-302): Cannot find design 'AES_SBOX' referenced in 'AES_CORE'. [aes_core.v:45]
+Warning (OPT-110): High fanout on net 'key_schedule[7]' (fanout=342).
+Warning (OPT-110): High fanout on net 'round_counter[3]' (fanout=198).
+Warning (OPT-110): High fanout on net 'rst_n' (fanout=512).
+Error (TIM-104): Hold violation -0.234ns path FF_A/Q to FF_B/D.
+Warning: Unable to resolve reference 'glitch_filter' in library 'STDCELL'.
+Information: Compiling module aes_subbytes (aes_subbytes.v:1)
+Error (UID-95): Undriven net 'output_valid' in module 'AES_CORE'.
+Warning (OPT-001): Setup timing not met: clk_core -> data_out. Slack = -1.23ns (OPT-007)
+Warning: Cell 'BUF_X4' has no timing arc for transition low->high on pin 'A'.
+Information: Total cell count: 45,231
+Information: Design area: 12450 um^2
+Information: Net count: 48920
+Information: WNS = -1.23 ns
+Information: TNS = -8.45 ns
+Information: NVP = 6
+Information: Elapsed time: 00:12:43

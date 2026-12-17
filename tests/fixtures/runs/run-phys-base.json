@@ -1,0 +1,133 @@
+{
+  "id": "run-phys-base",
+  "filename": "innovus_place_base.log",
+  "tool": "innovus",
+  "tags": ["experiment:phys"],
+  "metrics": {
+    "qor": {
+      "area": 128000,
+      "cells": 46900,
+      "nets": 51200,
+      "wns": 0.1,
+      "tns": 0,
+      "nvp": 0
+    },
+    "physical": {
+      "utilizationPct": 68,
+      "congestionPct": 32,
+      "wireLength": 1200000,
+      "drcViolations": 12,
+      "clockSkew": 0.08,
+      "insertionDelay": 0.42,
+      "clockBuffers": 120
+    },
+    "timing": {
+      "holdWns": 0.05,
+      "holdTns": 0,
+      "holdNvp": 0
+    }
+  },
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "OPT-110",
+      "message": "High fanout on net 'key_schedule[7]' (fanout=342).",
+      "lineNumber": 8,
+      "category": "optimization",
+      "occurrences": 3,
+      "stableKey": "OPT-110",
+      "artifactId": "art-pbase-log"
+    },
+    {
+      "severity": "warning",
+      "code": "OPT-001",
+      "message": "Setup timing not met: clk_core -> data_out. Slack = 0.10ns (OPT-007)",
+      "lineNumber": 14,
+      "category": "timing",
+      "occurrences": 1,
+      "stableKey": "OPT-001",
+      "artifactId": "art-pbase-log"
+    }
+  ],
+  "paths": [
+    {
+      "pathIndex": 1,
+      "startpoint": "FF_AES_ROUND/Q",
+      "endpoint": "FF_AES_SBOX_IN/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.25,
+      "violated": false,
+      "logicDelay": 0.5,
+      "netDelay": 0.18,
+      "stableKey": "FF_AES_ROUND/Q|FF_AES_SBOX_IN/D|CLK_CORE",
+      "artifactId": "art-pbase-timing"
+    },
+    {
+      "pathIndex": 2,
+      "startpoint": "FF_KEY_SCH/Q",
+      "endpoint": "FF_ROUND_CTR/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.1,
+      "violated": false,
+      "logicDelay": 0.3,
+      "netDelay": 0.12,
+      "stableKey": "FF_KEY_SCH/Q|FF_ROUND_CTR/D|CLK_CORE",
+      "artifactId": "art-pbase-timing"
+    },
+    {
+      "pathIndex": 3,
+      "startpoint": "FF_DATA_IN/Q",
+      "endpoint": "FF_AES_ROUND/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.35,
+      "violated": false,
+      "logicDelay": 0.4,
+      "netDelay": 0.2,
+      "stableKey": "FF_DATA_IN/Q|FF_AES_ROUND/D|CLK_CORE",
+      "artifactId": "art-pbase-timing"
+    },
+    {
+      "pathIndex": 4,
+      "startpoint": "FF_CLK_GEN/Q",
+      "endpoint": "FF_DIV2/D",
+      "clock": "clk_core",
+      "pathGroup": "clk_core",
+      "pathType": "setup",
+      "slack": 0.5,
+      "violated": false,
+      "logicDelay": 0.38,
+      "netDelay": 0.15,
+      "stableKey": "FF_CLK_GEN/Q|FF_DIV2/D|CLK_CORE",
+      "artifactId": "art-pbase-timing"
+    },
+    {
+      "pathIndex": 5,
+      "startpoint": "FF_PCIE_BUF/Q",
+      "endpoint": "FF_BRIDGE/D",
+      "clock": "clk_pcie",
+      "pathGroup": "clk_pcie",
+      "pathType": "setup",
+      "slack": -0.2,
+      "violated": true,
+      "logicDelay": 0.5,
+      "netDelay": 0.3,
+      "stableKey": "FF_PCIE_BUF/Q|FF_BRIDGE/D|CLK_PCIE",
+      "artifactId": "art-pbase-timing"
+    }
+  ],
+  "clockDomains": [
+    { "name": "clk_core", "wns": 0.1, "tns": 0, "nvp": 0, "isVirtual": false },
+    { "name": "clk_pcie", "wns": -0.2, "tns": -0.2, "nvp": 1, "isVirtual": false }
+  ],
+  "artifacts": [
+    { "id": "art-pbase-qor", "runId": "run-phys-base", "name": "innovus_qor.rpt", "type": "qor_rpt" },
+    { "id": "art-pbase-log", "runId": "run-phys-base", "name": "innovus_place.log", "type": "log" },
+    { "id": "art-pbase-timing", "runId": "run-phys-base", "name": "innovus_timing.rpt", "type": "timing_rpt" }
+  ]
+}

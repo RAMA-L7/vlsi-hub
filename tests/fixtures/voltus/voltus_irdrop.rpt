@@ -1,0 +1,10 @@
+Cadence Voltus IC Power Integrity Solution
+Design: AES_CORE
+Scenario: func_ss_0p72V_125C
+
+IR Drop Summary:
+Nominal Voltage          : 0.720 V
+Max IR Drop              : 34.5 mV
+Avg IR Drop              : 12.1 mV
+Max Effective Resistance : 4.82 Ohm
+EM Violations            : 2

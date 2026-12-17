@@ -1,0 +1,14 @@
+[INFO] OpenROAD 2.0-12345-gabcdef
+Design: aes_core
+
+[INFO] Reading Verilog aes_core.v
+[ERROR] Unable to find cell 'aes_sbox_internal' in the design
+[WARNING] High fanout net 'key_schedule[7]' has 342 loads
+[WARN] (OPT-110): High fanout on net 'key_schedule[7]'
+[INFO] Placement complete
+[INFO] Total cell count: 45,231
+[INFO] Design area: 12450 um^2
+[INFO] Core utilization: 72.5%
+[INFO] Wire length: 1,230,450 um
+[INFO] Clock skew: 0.023 ns
+[INFO] Elapsed time: 00:08:11

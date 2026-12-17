@@ -1,0 +1,20 @@
+Genus Synthesis Version 20.14-p003
+Copyright (c) 2020 Cadence Design Systems, Inc.
+design: AES_CORE
+
+Information: Reading design netlist aes_core.v
+Information: Compiling module aes_sbox
+Warning [OPT-110]: High fanout net 'key_schedule[7]' has 342 loads.
+Error [ELAB-405]: Design 'aes_sbox_internal' not found in the current design scope.
+  Reason: undefined reference in module 'aes_core' (aes_core.v:45)
+  Path: aes_core/aes_sbox_internal
+Warning [TIM-104]: Hold violation on path FF_AES_ROUND/Q -> FF_AES_SBOX_IN/D (-0.234 ns)
+Error [ELAB-405]: Design 'aes_mix_internal' not found in the current design scope.
+  Reason: undefined reference in module 'aes_core' (aes_core.v:61)
+  Path: aes_core/aes_mix_internal
+Information: Final synthesized area: 12450 um^2
+Information: Cell count: 45231
+Information: WNS = -1.23 ns
+Information: TNS = -8.45 ns
+Information: NVP = 6
+Information: Elapsed time: 00:12:43

@@ -1,0 +1,13 @@
+Innovus 20.12-p002
+Copyright (c) 2020 Cadence Design Systems, Inc.
+design: AES_CORE
+
+**WARN: (IMPSP-1045): Design has 12 unplaced macro instances.
+        Check floorplan constraints before running place_opt_design.
+        Unplaced macros block legal standard cell placement.
+**ERROR: (IMPOPT-6021): Setup optimization failed on path FF_A/Q -> FF_B/D.
+        Slack = -0.450 ns, Required time = 1.000 ns.
+**INFO: Placement density: 71.2%
+**INFO: Peak overflow: 4
+**INFO: Unconnected pins: 0
+**INFO: Antenna violations: 1

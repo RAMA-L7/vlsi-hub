@@ -1,0 +1,13 @@
+Tempus Timing Signoff Solution Version 2020.10
+Copyright (c) 2020 Synopsys, Inc.
+design: AES_CORE
+
+Information: Reading netlist aes_core_netlist.v
+Warning [OPT-001]: Setup timing not met: clk_core -> data_out. Slack = -1.23ns
+Error [TIM-104]: Hold violation -0.234ns on path FF_A/Q to FF_B/D
+Information: Total cell count: 45,231
+Information: Design area: 12450 um^2
+Information: WNS = -1.23 ns
+Information: TNS = -8.45 ns
+Information: NVP = 6
+Information: Elapsed time: 00:11:37

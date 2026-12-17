@@ -1,0 +1,291 @@
+/* VLSI Hub Centralized Theme & Responsive Layout (Light + Dark) */
+
+:root {
+  --bg-app: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f9fafb;
+  --bg-muted: #f1f5f9;
+  --bg-hover: #f8fafc;
+  --bg-input: #fafafa;
+  --bg-table-head: #f9fafb;
+  --bg-code: #f3f4f6;
+  --bg-selected: #eff6ff;
+  --bg-selected-alt: #f5f3ff;
+
+  --bg-sidebar: #0f172a;
+  --bg-sidebar-active: #1e293b;
+  --bg-sidebar-card: #0a1628;
+  --border-sidebar: #1e293b;
+  --border-sidebar-card: #1e3a5f;
+
+  --border-color: #e5e7eb;
+  --border-subtle: #f3f4f6;
+  --border-row: #f9fafb;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #6b7280;
+  --text-faint: #9ca3af;
+  --text-inverse: #f8fafc;
+
+  --accent-primary: #378add;
+  --accent-primary-bg: #e6f1fb;
+  --accent-primary-fg: #0c447c;
+
+  --btn-primary-bg: #0f172a;
+  --btn-primary-fg: #f8fafc;
+  --btn-secondary-bg: #f1f5f9;
+  --btn-secondary-fg: #374151;
+  --btn-secondary-border: #e2e8f0;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 18px 48px rgba(15, 23, 42, 0.22);
+}
+
+[data-theme="dark"] {
+  --bg-app: #0b1120;
+  --bg-card: #111827;
+  --bg-subtle: #1e293b;
+  --bg-muted: #1e293b;
+  --bg-hover: #1f2937;
+  --bg-input: #0f172a;
+  --bg-table-head: #1e293b;
+  --bg-code: #1f2937;
+  --bg-selected: #172554;
+  --bg-selected-alt: #2e1065;
+
+  --bg-sidebar: #060b16;
+  --bg-sidebar-active: #162033;
+  --bg-sidebar-card: #0b1324;
+  --border-sidebar: #1e293b;
+  --border-sidebar-card: #1e3a5f;
+
+  --border-color: #273244;
+  --border-subtle: #1e293b;
+  --border-row: #1a2333;
+  --border-strong: #334155;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --text-inverse: #0f172a;
+
+  --accent-primary: #60a5fa;
+  --accent-primary-bg: #172554;
+  --accent-primary-fg: #93c5fd;
+
+  --btn-primary-bg: #378add;
+  --btn-primary-fg: #f8fafc;
+  --btn-secondary-bg: #1e293b;
+  --btn-secondary-fg: #e2e8f0;
+  --btn-secondary-border: #334155;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 20px 52px rgba(0, 0, 0, 0.65);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keyboard accessibility focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* App Shell */
+.vlsi-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+
+.vlsi-sidebar {
+  width: 224px;
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 0;
+  position: relative;
+  border-right: 1px solid var(--border-sidebar);
+  transition: transform 0.2s ease;
+  z-index: 60;
+}
+
+.vlsi-main {
+  flex: 1;
+  padding: 26px 30px;
+  overflow-y: auto;
+  max-height: 100vh;
+  min-width: 0;
+}
+
+.vlsi-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-sidebar);
+  color: #f1f5f9;
+  border-bottom: 1px solid var(--border-sidebar);
+  position: sticky;
+  top: 0;
+  z-index: 45;
+}
+
+.vlsi-sidebar-backdrop {
+  display: none;
+}
+
+.vlsi-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #e2e8f0 !important;
+}
+
+/* Responsive grids */
+.vlsi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vlsi-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vlsi-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vlsi-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* Workspace 3-column responsive grid */
+.vlsi-workspace-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.vlsi-workspace-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 1220px) {
+  .vlsi-workspace-grid {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .vlsi-workspace-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Dark-mode Recharts SVG text & tooltip polish */
+[data-theme="dark"] .recharts-cartesian-axis-tick-value {
+  fill: var(--text-muted);
+}
+
+[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: var(--border-subtle);
+}
+
+[data-theme="dark"] .recharts-default-tooltip {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .recharts-tooltip-item,
+[data-theme="dark"] .recharts-tooltip-label {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .recharts-tooltip-cursor {
+  fill: rgba(148, 163, 184, 0.14) !important;
+}
+
+@media (max-width: 960px) {
+  .vlsi-shell {
+    flex-direction: column;
+  }
+
+  .vlsi-mobile-bar {
+    display: flex;
+  }
+
+  .vlsi-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 248px;
+    max-width: 82vw;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .vlsi-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .vlsi-sidebar-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 50;
+  }
+
+  .vlsi-main {
+    padding: 16px;
+    max-height: none;
+  }
+
+  .vlsi-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vlsi-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vlsi-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .vlsi-grid-4,
+  .vlsi-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

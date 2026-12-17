@@ -1,0 +1,187 @@
+PrimeTime 2020.09
+Copyright (c) 1988-2020 Synopsys, Inc.
+design: AES_CORE
+
+  Startpoint: FF_AES_ROUND/Q
+  Endpoint: FF_AES_SBOX_IN/D
+  Path Group: clk_core
+  Path Type: max
+
+  Delay      Time   Description
+  ---------------------------------------------------------
+   0.000     0.000  clock clk_core (rise edge)
+   0.100     0.100  clock network delay
+   0.000     0.100  FF_AES_ROUND/CLK (DFFR_1)
+   0.150     0.250  FF_AES_ROUND/Q (DFFR_1)
+   0.100     0.350  net (net_fanout_1)
+   0.200     0.550  U_ADD/Z (AOI22_1)
+   0.080     0.630  net (net_fanout_2)
+   0.220     0.850  U_SBOX/Z (XOR2_1)
+   0.060     0.910  net (net_fanout_3)
+   0.180     1.090  FF_AES_SBOX_IN/D (DFFR_1)
+   1.090     1.090  data arrival time
+
+   0.000     1.000  clock clk_core (rise edge)
+   1.100     2.100  clock network delay
+  -1.100     1.000  clock uncertainty
+   0.000     1.000  FF_AES_SBOX_IN/CLK (DFFR_1)
+   0.100     1.100  library setup time
+   0.900     2.000  data required time
+  ---------------------------------------------------------
+   0.900     2.000  data required time
+  -1.090     0.910  data arrival time
+  ---------------------------------------------------------
+   0.190     0.190  slack (MET)
+
+  Path 1: VIOLATED  Setup
+  Startpoint: FF_KEY_SCH/Q
+  Endpoint: FF_ROUND_CTR/D
+  Path Group: clk_core
+  Path Type: max
+
+  Delay      Time   Description
+  ---------------------------------------------------------
+   0.000     0.000  clock clk_core (rise edge)
+   0.100     0.100  clock network delay
+   0.000     0.100  FF_KEY_SCH/CLK (DFFR_1)
+   0.150     0.250  FF_KEY_SCH/Q (DFFR_1)
+   0.100     0.350  net (net_fanout_1)
+   0.200     0.550  U_MIX/Z (NAND2_1)
+   0.080     0.630  net (net_fanout_2)
+   0.220     0.850  FF_ROUND_CTR/D (DFFR_1)
+   0.850     0.850  data arrival time
+
+   0.000     1.000  clock clk_core (rise edge)
+   1.100     2.100  clock network delay
+  -1.100     1.000  clock uncertainty
+   0.000     1.000  FF_ROUND_CTR/CLK (DFFR_1)
+   0.100     1.100  library setup time
+   0.900     2.000  data required time
+  ---------------------------------------------------------
+   0.900     2.000  data required time
+  -0.850     1.150  data arrival time
+  ---------------------------------------------------------
+  -0.150    -0.150  slack (VIOLATED)
+
+  Path 2: MET  Setup
+  Startpoint: FF_PCIE_TX/Q
+  Endpoint: FF_PCIE_BUF/D
+  Path Group: clk_pcie
+  Path Type: max
+
+  Delay      Time   Description
+  ---------------------------------------------------------
+   0.000     0.000  clock clk_pcie (rise edge)
+   0.100     0.100  clock network delay
+   0.000     0.100  FF_PCIE_TX/CLK (DFFR_1)
+   0.150     0.250  FF_PCIE_TX/Q (DFFR_1)
+   0.100     0.350  net (net_fanout_1)
+   0.200     0.550  U_BUF/Z (INV_1)
+   0.080     0.630  net (net_fanout_2)
+   0.220     0.850  FF_PCIE_BUF/D (DFFR_1)
+   0.850     0.850  data arrival time
+
+   0.000     2.000  clock clk_pcie (rise edge)
+   1.100     3.100  clock network delay
+  -1.100     2.000  clock uncertainty
+   0.000     2.000  FF_PCIE_BUF/CLK (DFFR_1)
+   0.100     2.100  library setup time
+   0.900     3.000  data required time
+  ---------------------------------------------------------
+   0.900     3.000  data required time
+  -0.850     2.150  data arrival time
+  ---------------------------------------------------------
+   0.850     0.850  slack (MET)
+
+  Path 3: VIOLATED  Setup
+  Startpoint: FF_DATA_IN/Q
+  Endpoint: FF_AES_ROUND/D
+  Path Group: clk_core
+  Path Type: max
+
+  Delay      Time   Description
+  ---------------------------------------------------------
+   0.000     0.000  clock clk_core (rise edge)
+   0.100     0.100  clock network delay
+   0.000     0.100  FF_DATA_IN/CLK (DFFR_1)
+   0.150     0.250  FF_DATA_IN/Q (DFFR_1)
+   0.100     0.350  net (net_fanout_1)
+   0.200     0.550  U_ADD/Z (AOI22_1)
+   0.080     0.630  net (net_fanout_2)
+   0.220     0.850  FF_AES_ROUND/D (DFFR_1)
+   0.850     0.850  data arrival time
+
+   0.000     1.000  clock clk_core (rise edge)
+   1.100     2.100  clock network delay
+  -1.100     1.000  clock uncertainty
+   0.000     1.000  FF_AES_ROUND/CLK (DFFR_1)
+   0.100     1.100  library setup time
+   0.900     2.000  data required time
+  ---------------------------------------------------------
+   0.900     2.000  data required time
+  -0.850     1.150  data arrival time
+  ---------------------------------------------------------
+  -0.150    -0.150  slack (VIOLATED)
+
+  Path 4: MET  Setup
+  Startpoint: FF_PCIE_RX/Q
+  Endpoint: FF_PCIE_CTRL/D
+  Path Group: clk_pcie
+  Path Type: max
+
+  Delay      Time   Description
+  ---------------------------------------------------------
+   0.000     0.000  clock clk_pcie (rise edge)
+   0.100     0.100  clock network delay
+   0.000     0.100  FF_PCIE_RX/CLK (DFFR_1)
+   0.150     0.250  FF_PCIE_RX/Q (DFFR_1)
+   0.100     0.350  net (net_fanout_1)
+   0.200     0.550  U_BUF/Z (INV_1)
+   0.080     0.630  net (net_fanout_2)
+   0.220     0.850  FF_PCIE_CTRL/D (DFFR_1)
+   0.850     0.850  data arrival time
+
+   0.000     2.000  clock clk_pcie (rise edge)
+   1.100     3.100  clock network delay
+  -1.100     2.000  clock uncertainty
+   0.000     2.000  FF_PCIE_CTRL/CLK (DFFR_1)
+   0.100     2.100  library setup time
+   0.900     3.000  data required time
+  ---------------------------------------------------------
+   0.900     3.000  data required time
+  -0.850     2.150  data arrival time
+  ---------------------------------------------------------
+   0.850     0.850  slack (MET)
+
+  Startpoint: FF_PCIE_BUF/Q
+  Endpoint: FF_BRIDGE/D
+  Path Group: clk_pcie
+  Path Type: max
+
+  Delay      Time   Description
+  ---------------------------------------------------------
+   0.000     0.000  clock clk_pcie (rise edge)
+   0.100     0.100  clock network delay
+   0.000     0.100  FF_PCIE_BUF/CLK (DFFR_1)
+   0.150     0.250  FF_PCIE_BUF/Q (DFFR_1)
+   0.100     0.350  net (net_fanout_1)
+   0.200     0.550  U_IO/Z (INV_1)
+   0.080     0.630  net (net_fanout_2)
+   0.220     0.850  FF_BRIDGE/D (DFFR_1)
+   0.850     0.850  data arrival time
+
+   0.000     2.000  clock clk_pcie (rise edge)
+   1.100     3.100  clock network delay
+  -1.100     2.000  clock uncertainty
+   0.000     2.000  FF_BRIDGE/CLK (DFFR_1)
+   0.100     2.100  library setup time
+   0.900     3.000  data required time
+  ---------------------------------------------------------
+   0.900     3.000  data required time
+  -0.850     2.150  data arrival time
+  ---------------------------------------------------------
+  -0.450    -0.450  slack (VIOLATED)
+
+  WNS (VIOLATED) -0.321
+  TNS (VIOLATED) -1.432
+  NVP (VIOLATED) 3

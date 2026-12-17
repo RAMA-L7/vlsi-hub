@@ -1,0 +1,17 @@
+Innovus 20.12-p002
+Copyright (c) 2020 Cadence Design Systems, Inc.
+design: AES_CORE
+
+**INFO: Reading netlist aes_core.v
+**INFO: Net 'clk' has 3 loads
+**WARN: (OPT-110): High fanout on net 'key_schedule[7]' (fanout=342)
+**WARN: (TIM-104): Hold violation on path FF_AES_ROUND/Q -> FF_AES_SBOX_IN/D
+**ERROR: (ELAB-405): Cannot find cell 'aes_sbox_internal' in the netlist
+**INFO: (GEN-042): Latch inferred on signal 'data_valid' in module aes_core
+**WARN: (ROUTE-01): 14 nets are unrouted after global route
+**ERROR: (DRC-001): 23 DRC violations found on metal layer M1
+**INFO: Total cell count: 45,231
+**INFO: Design area: 12450 um^2
+**INFO: Core utilization: 72.5%
+**INFO: Wire length: 1,230,450 um
+**INFO: Elapsed time: 00:15:22

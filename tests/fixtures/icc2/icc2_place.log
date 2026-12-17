@@ -1,0 +1,17 @@
+IC Compiler II 2020.09
+Copyright (c) 2020 Synopsys, Inc.
+design: AES_CORE
+
+Information: Reading DEF file aes_core.def
+Error [OPT-110]: High fanout net 'key_schedule[7]' (fanout=342)
+Warning [TIM-104]: Hold violation -0.234ns on path FF_A/Q to FF_B/D
+Error [ELAB-405]: Cannot find module 'aes_sbox_internal' [PREF-231]
+Warning [DRC-001]: 23 DRC violations on M1
+Information: Total cell count: 45,231
+Information: Design area: 12450 um^2
+Information: Net count: 48920
+Information: Core utilization: 72.5%
+Information: WNS = -1.23 ns
+Information: TNS = -8.45 ns
+Information: NVP = 6
+Information: Elapsed time: 00:14:09

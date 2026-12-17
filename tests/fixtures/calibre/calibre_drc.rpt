@@ -1,0 +1,12 @@
+--- CALIBRE::DRC-H SUMMARY REPORT
+--- EXECUTION DATE/TIME = Mon Oct 12 14:22:01 2026
+--- RULE FILE NAME = tech_7nm_drc.svrf
+--- LAYOUT PRIMARY CELL = AES_CORE
+--- TOTAL CPU TIME = 42.3
+--- TOTAL REAL TIME = 18.7
+--- TOTAL DRC Results Generated = 27 (27)
+
+RULECHECK M1.S.1 ...................... TOTAL Result Count = 12 (12)
+RULECHECK M2.W.1 ...................... TOTAL Result Count = 0 (0)
+RULECHECK ANT.M3.1 .................... TOTAL Result Count = 5 (5)
+RULECHECK VIA2.E.1 .................... TOTAL Result Count = 10 (10)
