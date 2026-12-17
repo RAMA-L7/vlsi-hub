@@ -478,6 +478,9 @@ export function runToUiLog(run) {
       line_number: iss.lineNumber ?? iss.line_number ?? 0,
       severity: iss.severity || "info",
       code,
+      // Grouping identity: vendor/family code when present, otherwise the
+      // normalized message (never an arbitrary 50-char prefix).
+      group_key: iss.stableKey || code || null,
       message: iss.message || "",
       tool: run.tool || "unknown",
       category: iss.category || null,

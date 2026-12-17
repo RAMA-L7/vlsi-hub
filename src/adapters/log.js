@@ -22,6 +22,7 @@ import {
 } from "./contract.js";
 import { extractMetrics } from "./metrics.js";
 import { FIX_HINTS } from "./fixhints.js";
+import { deriveMessageFamily, deriveFixHint } from "./messageFamilies.js";
 
 // ── Tool detection ───────────────────────────────────────────────────────────
 // Header/banner signatures per canonical tool id (run-model §4).
@@ -60,13 +61,18 @@ export function detectLog(content) {
 export function parseMessageLine(line) {
   const s = String(line || "");
 
-  // [LEVEL] or [LEVEL]: prefix - OpenROAD / OpenSTA / OpenLane / generic
-  let m = /^\s*\[(ERROR|WARN|WARNING|INFO|DEBUG|FATAL|NOTE)\]:?\s*(.*)$/i.exec(s);
+  // [LEVEL] / [LEVEL]: / [LEVEL TOOL-CODE] - OpenROAD / OpenSTA / OpenLane / generic.
+  // OpenROAD prints "[INFO DRT-0199] msg" and "[WARNING STA-0366] msg"; the
+  // inner token is the tool code and must be hoisted, not treated as prose.
+  let m = /^\s*\[(ERROR|WARN|WARNING|INFO|DEBUG|FATAL|NOTE)(?:\s+([A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9]+)*))?\]\s*:?\s*(.*)$/i.exec(s);
   if (m) {
     const severity = SEV_ALIAS[(m[1] || "").toLowerCase()] || "info";
-    const rest = hoistCode(m[2]);
-    if (!rest.message) return null;
-    return { severity, code: rest.code, message: rest.message };
+    const toolCode = m[2] || null;
+    const rest = hoistCode(m[3]);
+    const code = toolCode || rest.code;
+    const message = rest.message || (toolCode ? m[3].trim() : "");
+    if (!message) return null;
+    return { severity, code, message };
   }
 
   // **LEVEL: prefix - Innovus / Tempus / Cadence
@@ -126,16 +132,23 @@ export function parseLogContent(content, opts = {}) {
     const rawLine = lines[i];
     const parsed = parseMessageLine(rawLine);
     if (parsed) {
-      activeIssue = {
+      // No vendor code? Derive a stable family code from the message itself so
+      // grouping and fix hints still work on real OpenLane/OpenROAD logs.
+      const family = parsed.code ? null : deriveMessageFamily(parsed.message, tool);
+      const code = parsed.code || (family && family.code) || undefined;
+      const categorized = {
         severity: parsed.severity,
-        code: parsed.code || undefined,
+        code,
         toolCode: parsed.code || undefined,
         message: parsed.message,
+      };
+      activeIssue = {
+        ...categorized,
         lineNumber: i + 1,
-        category: inferCategory(parsed.code, parsed.message),
-        fixHint: parsed.code ? FIX_HINTS[parsed.code] || undefined : undefined,
+        category: inferCategory(code, parsed.message) || (family && family.category) || null,
+        fixHint: deriveFixHint(code, parsed.message, tool),
         occurrences: 1,
-        stableKey: issueStableKey(parsed),
+        stableKey: issueStableKey(categorized),
         source: { line: i + 1, artifact: artifactName },
       };
       issues.push(activeIssue);
@@ -163,7 +176,14 @@ export function parseLogContent(content, opts = {}) {
       } else {
         activeIssue.message = joined;
       }
-      activeIssue.category = inferCategory(activeIssue.code, activeIssue.message);
+      if (!activeIssue.code) {
+        const family = deriveMessageFamily(activeIssue.message, tool);
+        if (family) activeIssue.code = family.code;
+      }
+      activeIssue.fixHint = deriveFixHint(activeIssue.code, activeIssue.message, tool) || activeIssue.fixHint;
+      activeIssue.category = inferCategory(activeIssue.code, activeIssue.message)
+        || deriveMessageFamily(activeIssue.message, tool)?.category
+        || activeIssue.category;
       activeIssue.stableKey = issueStableKey({
         code: activeIssue.code,
         message: activeIssue.message,

@@ -82,7 +82,7 @@ export default function LogAnalyzerPage({
     }
     const map = {};
     for (const e of filtered) {
-      const key = e.code || e.message.slice(0, 50);
+      const key = e.group_key || e.code || e.message;
       if (!map[key]) map[key] = { ...e, count: 0, isGroup: true };
       map[key].count += 1;
     }

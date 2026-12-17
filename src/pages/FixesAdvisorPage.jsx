@@ -48,7 +48,7 @@ export default function FixesAdvisorPage({
     const grouped = {};
     for (const e of data.entries) {
       if (!e.fix_hint) continue;
-      const key = e.code || e.message.slice(0, 50);
+      const key = e.group_key || e.code || e.message;
       if (!grouped[key]) grouped[key] = { ...e, count: 0 };
       grouped[key].count += e.occurrences || 1;
     }
